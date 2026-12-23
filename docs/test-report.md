@@ -82,7 +82,7 @@ In CI, the same reports are uploaded as the `playwright-reports` artifact (14 da
 - All 8 planned test cases are automated and were executed.
 - **Login**: positive (valid login) and negative (wrong password, empty fields, invalid email format), in the UI and the API.
 - **New Test Case**: positive (create, then listed with existing test cases) and negative (missing required fields), in the UI and the API.
-- Items deliberately left for the intermediate assignment are listed in the [test plan, section 8](test-plan.md#8-out-of-scope-planned-for-the-intermediate-assignment).
+- Items deliberately left for the intermediate assignment are listed in the [test plan, section 8](test-plan.md#8-out-of-scope).
 
 ## 6. Conclusion and recommendation
 

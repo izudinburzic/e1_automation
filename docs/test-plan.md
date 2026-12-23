@@ -4,7 +4,7 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 
 ## 1. Overview
 
-**Scope**: the basic positive and negative flows of the Login and New Test Case features of the Sandbox application, through the UI and the REST API. This is the beginner-level suite. Further coverage is planned for the intermediate assignment (see section 8).
+**Scope**: the basic positive and negative flows of the Login and New Test Case features of the Sandbox application, through the UI and the REST API. Items not covered are listed in section 8.
 
 **Objectives**
 - Login: a valid user can log in, and invalid credentials or invalid input are rejected with an error.
@@ -85,7 +85,7 @@ That is 8 test cases with 4 positive and 6 negative scenarios, automated as 13 t
 | The app has no `data-testid` attributes and unlabelled inputs | Semantic locators where possible; documented CSS fallbacks for validation messages |
 | The published report is public | Personal data is masked and redacted, and a leak check blocks publishing (see README) |
 
-## 8. Out of scope (planned for the intermediate assignment)
+## 8. Out of scope
 
 - **Login**:
   - an unregistered email shows the same message as a wrong password;
@@ -102,5 +102,3 @@ That is 8 test cases with 4 positive and 6 negative scenarios, automated as 13 t
   - the other required fields;
   - requests without a token.
 - **Not planned**: cross-browser, mobile, performance and load testing.
-
-The full intermediate suite is kept on the `intermediate` branch.

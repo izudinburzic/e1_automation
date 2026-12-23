@@ -150,5 +150,3 @@ The published report is public: a free GitHub account only offers public Pages. 
 ## Known failing tests
 
 4 tests fail on purpose: TC-LOGIN-04 runs once for each of 4 invalid email formats, and each run detects product defect DEF-01 (no email-format validation). These are not test bugs. Details are in the [test report](docs/test-report.md#3-defects).
-
-The wider intermediate suite (28 tests, including checks for DEF-02 and DEF-03) is kept on the [`intermediate`](https://github.com/izudinburzic/e1_automation/tree/intermediate) branch.
