@@ -25,20 +25,96 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
   - credentials come from environment variables via `src/utils/env.ts`.
 - **Sessions**: Login tests start with no session. New Test Case tests use the session saved by `tests/auth.setup.ts`.
 
-## 3. Environment
+## 3. Environment and confirmed facts
 
 | Item | Value |
 |---|---|
 | Base URL | `https://qa-sandbox.ni.htec.rs` (set via `BASE_URL`) |
 | Valid user | Provided out of band, through `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` (never committed) |
-| Login | `/login` · `POST /api/candidate/login` (returns `token`, `refreshToken`) |
+| Login | `/login` · `POST /api/candidate/login` → `200 { success, token, refreshToken }` |
+| Token refresh | `POST /api/token { refreshToken }` → `200 { success, token, refreshToken }` |
 | Test Case List | `/testcases` · `GET /api/candidate/testcases` |
 | New Test Case | `/new-testcase` · `POST /api/candidate/testcases` |
-| Delete / get a test case | `DELETE` / `GET /api/candidate/testcases/:id` |
+| Edit test case | `/edit-testcase/:id` · `GET` / `PUT` / `DELETE /api/candidate/testcases/:id` |
+| Dashboard data | `GET /api/candidate/dashboard` |
+| Browsers | Chromium 1254 and Firefox 159 (Playwright 1.65) |
 
-Confirmed during exploration:
-- **Validation messages**: "Email is required", "Password is required", "Title is required", "Expected result is required", "There must be at least one test step".
+Confirmed during exploration (Playwright MCP server, client bundle, API probes; 2026-12-24):
+
+**Session and bearer token**
+- **Storage**: after login, the app stores `jwtSandboxToken` and `jwtSandboxRefreshToken` in `localStorage`. There is no session cookie.
+- **Access token**: an HS256 JWT valid for **3600 s**, with claims `id`, `first_name`, `last_name`, `email`, `img`, `active`, `candidate_scenario_id`, `type`, `first_login`, `iat` and `exp`. The refresh token is an opaque string, not a JWT.
+- **The API requires `Authorization: Bearer <token>`**, and returns `401 Unauthorized` for each of these:
+  - no token;
+  - a malformed token;
+  - a token with a changed payload or a changed `exp`;
+  - `alg: none`;
+  - the token without the `Bearer` prefix;
+  - the refresh token sent as the access token.
+- **Client checks**: the client does not verify the token signature. On start, if `exp` is more than 10 s in the past, it calls `/api/token`. If the refresh fails, it clears `localStorage` and redirects to `/login`.
+- **Expired token**: the app sends the refresh request **twice**. Both return `500` because the refresh token is invalid. The user ends up on `/login`.
+- **Forged, unexpired token**: the app renders the authenticated layout, including the menu and Logout. The list request gets `401` and the page shows a **"Loading..." spinner forever**, with no redirect to login. No data is exposed.
+- **Logout**: clicking **Logout** opens a confirmation dialog: "Logout?", "Are you sure you want to log out?", with **Cancel** and **Logout**. These buttons are not exposed with the `button` role. Confirming clears both keys from `localStorage` and redirects to `/login`. After that, protected routes redirect to `/login`.
+- **Logout is client-side only**: after logout, the old access token and the old refresh token are still accepted by the API (`200`).
+- **Token login is faster than UI login**. Time to the Test Case List in a new context:
+
+  | | UI login | Token injected |
+  |---|---|---|
+  | Chromium | 5.5 s | 1.9 s |
+  | Firefox | 18.0 s | 2.2 s |
+
+**Login form**
+- **Validation messages**: "Email is required", "Password is required"; the password must be 6–30 characters long.
 - **Login failure message**: "`<email>` is not authorized or wrong email/password combination".
+- **Injection payloads are handled safely**: SQL and HTML/script payloads in the email field (`' OR '1'='1' --`, `<script>…`, `"><img onerror…>`) get `401`. The error repeats the payload as **escaped text**, nothing executes, and no dialog opens.
+
+**Test cases**
+- **Validation, client and server**: the same rules apply in the app and the API. A whitespace-only value counts as empty.
+
+  | Field | Rule | Message |
+  |---|---|---|
+  | `title` | required, ≤ 255 | "Title is required" / "Title can not have more than 255 character (n)" |
+  | `description` | optional, ≤ 1000 | "Description can not have more than 1000 character (n)" |
+  | `expected_result` | required, ≤ 255 | "Expected result is required" / "Expected result can not have more than 255 characters (n)" |
+  | `test_steps` | ≥ 1 non-blank step, each ≤ 300 | "There must be at least one test step" / `stepErrors: [{ id, error: "Test step can not have more than 300 characters (n)" }]` |
+
+- **Create**: `POST` returns `200` with an array containing the new record. A record has `id`, `candidate_id`, `title`, `expected_result`, `description`, `automated`, `candidate_scenario_id`, and `test_steps[{ id, testcase_id, value }]`.
+- **Not found**: `GET`, `PUT` or `DELETE` on an id that does not exist returns `404` (`"Test case not found"` / `"Test case does not exist"`). The id of another candidate's test case also returns `404` on `GET`, so the record is not exposed.
+- **Update**: `PUT` with the body the app sends (the existing step ids, `testcaseId`, `candidate_scenario_id`) returns `200` in about 90 ms.
+- **The list is complete**: the UI shows one card per record the API returns (46 of 46, 47 of 47). There is no pagination.
+- **Shared account**: the account already holds about 46 test cases from other people (titles starting with `AUTO` and `QA`). Tests must touch only records with the `E2E-` prefix.
+- **XSS is handled safely**: HTML in the title, description and steps is stored as-is and rendered as **escaped text** in the list, the preview and the edit form. Nothing executes and no `<img>` is injected.
+- **`automated` is coerced**: the API accepts `"yes"` for the boolean `automated` field and stores it as `true`.
+
+**Performance** (10 sequential samples from the API, local network)
+
+| Call | min | avg | p95 | max |
+|---|---|---|---|---|
+| `POST /api/candidate/login` | 154 ms | 159 ms | 169 ms | 169 ms |
+| `GET /api/candidate/testcases` | 55 ms | 58 ms | 62 ms | 62 ms |
+| `GET /api/candidate/testcases/:id` | 48 ms | 50 ms | 55 ms | 55 ms |
+
+- **Many `socket.io` requests**: loading the dashboard and then the list makes about **24 `socket.io` long-polling requests**, from about 5 parallel sessions. Several are aborted, and in Firefox `POST /socket.io` returns `400`.
+- **Firefox is held up by these requests**: they take up the browser's connections to the host, so `GET /api/candidate/dashboard` and `logo192.png` take about **14 s** in Firefox, against about 0.2 s in Chromium.
+
+**Defects found during exploration** (to be confirmed by automated tests and logged in the test report)
+
+| # | Finding | Severity |
+|---|---|---|
+| D-a | `PUT /api/candidate/testcases/:id` with new step ids (no `id` of an existing step) saves the change but responds **`502` after a 30 s gateway timeout** | High |
+| D-b | A non-numeric id (`/testcases/abc`, `/testcases/1.5`) gets **`502` after 30 s** instead of `400` or `404`, for both `GET` and `DELETE` | Medium |
+| D-c | `POST /api/token` with an invalid or missing refresh token returns **`500` (HTML)** instead of `401` | Medium |
+| D-d | The "Expected result can not have more than 255 characters (n)" message reports the **title's** length as n, not the length of the expected result | Low |
+| D-e | Logout does not revoke tokens on the server: the old access and refresh tokens stay valid until they expire | Medium (security) |
+| D-f | A forged or rejected token leaves the user on an endless spinner instead of redirecting to login | Low |
+| D-g | Duplicate `socket.io` sessions on each page load make Firefox about 14 s slower | Medium (performance) |
+| D-h | An expired session sends the refresh call twice | Low |
+
+**Test-design consequences**
+- **Cases that hit the 30 s `502`**: API tests for D-a and D-b would exceed the default 30 s test timeout. Each of those tests gets a `test.slow()` annotation with its reason (CLAUDE.md §4).
+- **Logout confirm buttons**: they have no `button` role, so the page object needs a documented locator fallback or `getByText` scoped to the dialog.
+- **Performance thresholds**: about 3× the observed p95, so normal variance doesn't fail the suite. That gives `apiP95Ms` = 500 and `slowRequestMs` = 3000.
+- **PERF-01**: it is expected to flag D-g in Firefox.
 - **Assertion policy**: UI tests assert that the error is visible; API tests assert the exact error body.
 
 ## 4. Requirements traceability
