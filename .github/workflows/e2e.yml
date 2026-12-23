@@ -75,6 +75,13 @@ jobs:
           npx allure generate reports/allure-results -o reports/allure-report --clean
           cp -r reports/html reports/allure-report/playwright
 
+      - name: Add the frozen beginner report
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          git fetch --depth=1 origin report-beginner
+          mkdir -p reports/allure-report/beginner
+          git archive FETCH_HEAD | tar -x -C reports/allure-report/beginner
+
       - name: Check reports for personal data
         id: leak-check
         if: always()
