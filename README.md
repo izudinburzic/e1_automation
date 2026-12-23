@@ -14,6 +14,7 @@ Automated UI and API tests for the **Login** and **New Test Case** features of t
 
 | Document | Content |
 |---|---|
+| [docs/assignment-summary.md](docs/assignment-summary.md) | **Start here**: what was done for each assignment step, with links to every deliverable |
 | [CLAUDE.md](CLAUDE.md) | **Rules** (the assignment's `rules.md`): architecture, locators, test data, coding standards, fixtures, reporting |
 | [docs/test-strategy.md](docs/test-strategy.md) | Scope, test levels, risks, tools, data, entry and exit criteria, use of AI |
 | [docs/test-plan.md](docs/test-plan.md) | Requirements traceability and the test case summary |
