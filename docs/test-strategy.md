@@ -45,7 +45,12 @@ Each rule is verified at the cheapest level that proves it. Required-field rules
 - **Static data**: `src/data/static/invalid-emails.json`.
 - **Setup and teardown through the API**: preconditions such as "a test case already exists" are created through the API. Every test case created through the UI is registered with the `testCaseCleanup` fixture and deleted after the test, even when the test fails.
 - **Credentials**: read only from environment variables through `src/utils/env.ts` (`.env` locally, repository secrets in CI). They are never committed or attached to reports.
-- **Report hygiene**: Playwright traces and Allure's raw action steps record typed values, including the password. Reports that are published (CI, `PUBLIC_REPORT=1`) therefore contain no traces and no raw action steps. Each run's output was scanned to confirm the password does not appear.
+- **Report hygiene**: the published report is public, but it must never contain the test account's email, password or name. Reports built for publishing (CI, `PUBLIC_REPORT=1`):
+  - contain no traces and no videos;
+  - mask personal data in screenshots;
+  - redact the values from every error, step and text attachment.
+
+  A leak check (`npm run report:check`) scans every report file and blocks publishing if anything remains. See the README section "Personal data in published reports".
 
 ## 6. Environments and tools
 

@@ -18,7 +18,9 @@
     "report": "playwright show-report reports/html",
     "allure:generate": "allure generate reports/allure-results -o reports/allure-report --clean",
     "allure": "npm run allure:generate && allure open reports/allure-report",
-    "mcp": "playwright-mcp --browser chrome --isolated --output-dir test-results/mcp"
+    "mcp": "playwright-mcp --browser chrome --isolated --output-dir test-results/mcp",
+    "test:public": "cross-env EVIDENCE=1 PUBLIC_REPORT=1 playwright test",
+    "report:check": "tsx scripts/check-report-leaks.ts reports test-results"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
@@ -29,6 +31,7 @@
     "allure-playwright": "^3.14.0",
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.9",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }
 }

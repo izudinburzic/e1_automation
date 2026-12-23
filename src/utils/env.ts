@@ -60,4 +60,14 @@ export const env = {
     const password = optional('LOCKOUT_USER_PASSWORD');
     return email && password ? { email, password } : undefined;
   },
+
+  /**
+   * Values that must never appear in a published report: account emails and passwords, plus any
+   * extra comma-separated values in REDACT_VALUES (for example the account holder's name).
+   */
+  get sensitiveValues(): string[] {
+    const names = ['TEST_USER_EMAIL', 'TEST_USER_PASSWORD', 'LOCKOUT_USER_EMAIL', 'LOCKOUT_USER_PASSWORD'];
+    const extra = (optional('REDACT_VALUES') ?? '').split(',').map((value) => value.trim());
+    return [...names.map(optional), ...extra].filter((value): value is string => value !== undefined && value.length > 0);
+  },
 };

@@ -12,6 +12,7 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: [
+    ['./src/reporters/redaction.reporter.ts'],
     [env.isCI ? 'github' : 'list'],
     ['html', { outputFolder: 'reports/html', open: 'never' }],
     ['junit', { outputFile: 'reports/junit/results.xml' }],
@@ -23,8 +24,8 @@ export default defineConfig({
     actionTimeout: 10_000,
     navigationTimeout: 30_000,
     trace: env.publicReport ? 'off' : env.evidence ? 'on' : 'on-first-retry',
-    screenshot: env.evidence ? 'on' : 'only-on-failure',
-    video: 'retain-on-failure',
+    screenshot: env.publicReport ? 'off' : env.evidence ? 'on' : 'only-on-failure',
+    video: env.publicReport ? 'off' : 'retain-on-failure',
   },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },

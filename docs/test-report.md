@@ -5,7 +5,7 @@
 | Application | QA Sandbox, `https://qa-sandbox.ni.htec.rs` |
 | Build under test | Production sandbox as of the run date (client bundle `main.b50fb18f`) |
 | Run date | 2026-12-23 |
-| Run type | Local, evidence mode with public-report settings (`EVIDENCE=1 PUBLIC_REPORT=1`): screenshot for every test, no traces |
+| Run type | Local, as CI runs it (`npm run test:public`): a screenshot for every test with personal data masked, no traces or videos, and the report text redacted. `npm run report:check` passed |
 | Browser / runner | Chromium (Desktop Chrome profile), Playwright 1.65, Node.js 24, Windows 11, 8 workers |
 | Published report | GitHub Pages link is added after the first CI run on `main` (see [README](../README.md#reports)) |
 
@@ -88,9 +88,10 @@ The message text is the same, but the status code lets an attacker enumerate acc
 ## 4. Evidence
 
 Every run produces:
-- **Screenshots**: of every test in evidence mode, and of failures by default, in `test-results/<test>/`.
-- **Traces**: in local runs, open with `npx playwright show-trace test-results/<test>/trace.zip`. Published runs contain no traces because traces record the typed password.
-- **Videos**: of failed tests.
+- **Screenshots**:
+  - local runs: of every test in evidence mode and of failures by default, in `test-results/<test>/`;
+  - published runs: one per test, with the account email and name blacked out.
+- **Traces and videos**: local runs only; open a trace with `npx playwright show-trace test-results/<test>/trace.zip`. Published runs contain neither, because both capture personal data that cannot be masked.
 - **Attachments**: `faker-seed` on every test, `login-requests` showing captured backend calls, and `existing-test-case` with the generated data.
 - **Reports**:
   - HTML: `reports/html` (`npm run report`);

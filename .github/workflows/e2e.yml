@@ -16,6 +16,13 @@ concurrency:
   group: e2e-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+  TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+  LOCKOUT_USER_EMAIL: ${{ secrets.LOCKOUT_USER_EMAIL }}
+  LOCKOUT_USER_PASSWORD: ${{ secrets.LOCKOUT_USER_PASSWORD }}
+  REDACT_VALUES: ${{ secrets.REDACT_VALUES }}
+
 jobs:
   test:
     name: Run Playwright tests
@@ -50,30 +57,6 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           EVIDENCE: '1'
           PUBLIC_REPORT: '1'
-          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
-          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
-          LOCKOUT_USER_EMAIL: ${{ secrets.LOCKOUT_USER_EMAIL }}
-          LOCKOUT_USER_PASSWORD: ${{ secrets.LOCKOUT_USER_PASSWORD }}
-
-      - name: Upload reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-reports
-          path: |
-            reports/html
-            reports/junit
-            test-results
-          retention-days: 14
-
-      - name: Publish JUnit summary
-        if: always()
-        uses: mikepenz/action-junit-report@v5
-        with:
-          report_paths: reports/junit/results.xml
-          check_name: Playwright results
-          detailed_summary: true
-          include_passed: true
 
       - name: Configure Pages
         if: always() && github.ref == 'refs/heads/main'
@@ -89,13 +72,39 @@ jobs:
           done
 
       - name: Generate Allure report
-        if: always() && github.ref == 'refs/heads/main'
+        if: always()
         run: |
           npx allure generate reports/allure-results -o reports/allure-report --clean
           cp -r reports/html reports/allure-report/playwright
 
+      - name: Check reports for personal data
+        id: leak-check
+        if: always()
+        run: npm run report:check
+
+      - name: Upload reports
+        if: always() && steps.leak-check.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports
+          path: |
+            reports/html
+            reports/junit
+            reports/allure-report
+            test-results
+          retention-days: 14
+
+      - name: Publish JUnit summary
+        if: always() && steps.leak-check.outcome == 'success'
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: reports/junit/results.xml
+          check_name: Playwright results
+          detailed_summary: true
+          include_passed: true
+
       - name: Upload Pages artifact
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/main' && steps.leak-check.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: reports/allure-report

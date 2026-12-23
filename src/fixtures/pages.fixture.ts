@@ -6,6 +6,7 @@ import { LoginPage } from '../pages/login.page';
 import { NewTestCasePage } from '../pages/new-test-case.page';
 import { TestCasesPage } from '../pages/test-cases.page';
 import { type StorageState } from '../utils/storage-state';
+import { attachMaskedScreenshot, shouldCaptureMaskedScreenshot } from './evidence';
 
 /** Page objects bound to a fresh browser context restored from a storage state. */
 export interface RestoredSession {
@@ -27,8 +28,16 @@ export interface PageFixtures {
 /**
  * Provides page objects for the default page, and a factory that opens a new browser context from a
  * saved storage state (simulating a browser restart). Contexts it opens are closed in teardown.
+ * For published reports, every page gets a screenshot with personal data masked at the end of the test.
  */
 export const pagesTest = base.extend<PageFixtures>({
+  page: async ({ page }, use, testInfo) => {
+    await use(page);
+    if (shouldCaptureMaskedScreenshot(testInfo)) {
+      await attachMaskedScreenshot(page, testInfo, 'screenshot');
+    }
+  },
+
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
@@ -53,7 +62,7 @@ export const pagesTest = base.extend<PageFixtures>({
     await use(new NewTestCasePage(page));
   },
 
-  openRestoredSession: async ({ browser, contextOptions }, use) => {
+  openRestoredSession: async ({ browser, contextOptions }, use, testInfo) => {
     const contexts: BrowserContext[] = [];
     await use(async (state) => {
       const context = await browser.newContext({ ...contextOptions, storageState: state });
@@ -61,6 +70,13 @@ export const pagesTest = base.extend<PageFixtures>({
       const page = await context.newPage();
       return { loginPage: new LoginPage(page), dashboardPage: new DashboardPage(page) };
     });
+    if (shouldCaptureMaskedScreenshot(testInfo)) {
+      for (const [index, context] of contexts.entries()) {
+        for (const page of context.pages()) {
+          await attachMaskedScreenshot(page, testInfo, `screenshot-restored-session-${index + 1}`);
+        }
+      }
+    }
     await Promise.all(contexts.map((context) => context.close()));
   },
 });
