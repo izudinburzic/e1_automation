@@ -42,4 +42,3 @@ Automated test suite for the **Login** and **New Test Case** features of the QA 
 - **Rules and plan first**: with them in place, the framework, tests and reporting came from 3 main prompts.
 - **API for setup and cleanup**: tests create their own data through the API and delete it afterwards, so they can run in parallel on the shared account.
 - **No personal data in public reports**: the published report is public, so the test account's email and name are masked in screenshots and redacted from the report text, and an automatic check blocks publishing if any remain.
-- **Beginner scope**: 8 basic cases. The broader suite (28 tests) is kept on the [`intermediate`](https://github.com/izudinburzic/e1_automation/tree/intermediate) branch.
