@@ -83,29 +83,6 @@ test.describe('Login', () => {
     });
   }
 
-  test(
-    'should lock or throttle login after repeated failed attempts (conditional, dedicated user)',
-    {
-      tag: ['@regression', '@auth'],
-      annotation: { type: 'issue', description: 'TBD: link ticket. Lockout policy is unconfirmed (test plan section 3); needs LOCKOUT_USER_* env.' },
-    },
-    async ({ loginPage, lockoutUser, lockoutThreshold, faker, page }) => {
-      test.skip(lockoutUser === undefined, 'No dedicated lockout user configured (LOCKOUT_USER_EMAIL / LOCKOUT_USER_PASSWORD).');
-      if (lockoutUser === undefined) return;
-
-      await test.step(`submit a wrong password ${lockoutThreshold} times`, async () => {
-        for (let attempt = 1; attempt <= lockoutThreshold; attempt++) {
-          await loginPage.login(lockoutUser.email, faker.internet.password({ length: 16 }));
-          await expect(loginPage.loginError).toBeVisible();
-        }
-      });
-
-      await test.step('submit the correct password while locked', () => loginPage.login(lockoutUser.email, lockoutUser.password));
-      await expect(loginPage.loginError, 'a lock or throttle message should be shown').toBeVisible();
-      await expect(page, 'valid login should be rejected while the lock is active').toHaveURL(LOGIN_URL);
-    },
-  );
-
   test.describe('Remember me', () => {
     test('should keep the user logged in after the browser is restored from storage', { tag: ['@regression', '@auth'], annotation: REMEMBER_ME_NOTE }, async ({ loginPage, testUser, context, openRestoredSession }) => {
       const dashboard = await loginPage.login(testUser.email, testUser.password, { rememberMe: true });

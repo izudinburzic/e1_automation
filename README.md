@@ -4,7 +4,7 @@ Automated UI and API tests for the **Login** and **New Test Case** features of t
 
 | | |
 |---|---|
-| Tests | 29 (18 UI, 10 API, 1 auth setup) |
+| Tests | 28 (17 UI, 10 API, 1 auth setup) |
 | Browser | Chromium (Desktop Chrome) |
 | Reports | Console, HTML, JUnit, Allure, published to GitHub Pages from CI |
 | Latest results | [docs/test-report.md](docs/test-report.md) |
@@ -42,7 +42,6 @@ cp .env.example .env      # then set TEST_USER_EMAIL and TEST_USER_PASSWORD
 |---|---|---|
 | `BASE_URL` | No | App URL (default `https://qa-sandbox.ni.htec.rs`) |
 | `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | Yes | Shared candidate account |
-| `LOCKOUT_USER_EMAIL`, `LOCKOUT_USER_PASSWORD`, `LOCKOUT_THRESHOLD` | No | Dedicated account for the lockout test (TC-LOGIN-06); skipped when unset |
 | `EVIDENCE` | No | `1` = screenshot and trace for every test |
 | `PUBLIC_REPORT` | No | `1` = safe for publishing (CI sets it). See [Personal data in published reports](#personal-data-in-published-reports) |
 | `REDACT_VALUES` | No | Extra comma-separated values to redact, for example the account holder's name |
@@ -99,7 +98,6 @@ Repository setup:
 1. **Settings → Secrets and variables → Actions → Secrets**:
    - add `TEST_USER_EMAIL` and `TEST_USER_PASSWORD`;
    - recommended: add `REDACT_VALUES` with the account holder's name;
-   - optional: add `LOCKOUT_USER_EMAIL` and `LOCKOUT_USER_PASSWORD`.
 2. Optional variable: `BASE_URL`.
 3. **Settings → Pages → Source**: select **GitHub Actions**.
 

@@ -8,13 +8,11 @@ export interface DataFixtures {
   faker: Faker;
   uniqueKey: string;
   testUser: Credentials;
-  lockoutUser: Credentials | undefined;
-  lockoutThreshold: number;
 }
 
 /**
- * Seeded faker (per test, overridable with TEST_SEED), a per-run/worker unique key, and candidate
- * credentials from the environment (shared user, plus the optional dedicated lockout user).
+ * Seeded faker (per test, overridable with TEST_SEED), a per-run/worker unique key, and the shared
+ * candidate credentials from the environment.
  */
 export const dataTest = base.extend<DataFixtures>({
   faker: async ({}, use, testInfo) => {
@@ -31,13 +29,5 @@ export const dataTest = base.extend<DataFixtures>({
 
   testUser: async ({}, use) => {
     await use(env.testUser);
-  },
-
-  lockoutUser: async ({}, use) => {
-    await use(env.lockoutUser);
-  },
-
-  lockoutThreshold: async ({}, use) => {
-    await use(env.lockoutThreshold);
   },
 });

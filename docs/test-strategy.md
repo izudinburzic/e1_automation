@@ -29,7 +29,7 @@ Each rule is verified at the cheapest level that proves it. Required-field rules
 | The login form leaks whether an account exists, or crashes on bad input | Security | UI + API negative tests |
 | A test case is lost or saved incomplete | High: core feature | UI create + API CRUD and validation |
 | Invalid input reaches the backend | Medium | Network-level check that no login request is sent |
-| Lockout or throttling missing | Medium (security) | Conditional test with a dedicated account |
+| Lockout or throttling missing | Medium (security) | Not covered: needs a dedicated account that can safely be locked, and none is available. Recorded as a gap |
 
 ## 4. Approach and design rules
 

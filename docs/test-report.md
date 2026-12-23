@@ -8,18 +8,17 @@
 | Run type | Local, as CI runs it (`npm run test:public`): a screenshot for every test with personal data masked, no traces or videos, and the report text redacted. `npm run report:check` passed |
 | Browser / runner | Chromium (Desktop Chrome profile), Playwright 1.65, Node.js 24, Windows 11, 8 workers |
 | Published report | Allure: https://izudinburzic.github.io/e1_automation/ · Playwright HTML: https://izudinburzic.github.io/e1_automation/playwright/ |
-| CI run | https://github.com/izudinburzic/e1_automation/actions/runs/51452340760 (29 tests: 22 passed, 6 failed, 1 skipped, the same as the local run) |
+| CI run | https://github.com/izudinburzic/e1_automation/actions |
 
 ## 1. Summary
 
-| Total | Passed | Failed | Skipped | Duration |
-|---|---|---|---|---|
-| 29 | 22 | 6 | 1 | 40 s |
+| Total | Passed | Failed | Duration |
+|---|---|---|---|
+| 28 | 22 | 6 | 39 s |
 
-The 29 tests are 1 setup, 18 UI and 10 API tests.
+The 28 tests are 1 setup, 17 UI and 10 API tests.
 
 - **Failures**: all 6 are **product defects**. No test defects or flaky tests were found, and no test passed only on retry.
-- **Skipped**: TC-LOGIN-06 (lockout), because no dedicated lockout account is configured.
 - **Critical paths are healthy**:
   - login through the UI and the API works;
   - test cases are created, listed, kept in step order and deleted correctly;
@@ -36,7 +35,6 @@ The 29 tests are 1 setup, 18 UI and 10 API tests.
 | TC-LOGIN-03 Unregistered email, same message | UI | ✅ Pass | |
 | TC-LOGIN-04 Empty fields, no backend call | UI | ✅ Pass | |
 | TC-LOGIN-05 Invalid email format ×4 | UI | ❌ Fail ×4 | DEF-01 |
-| TC-LOGIN-06 Lockout (conditional) | UI | ⏭ Skip | No dedicated user |
 | TC-LOGIN-07 Remember me ×3 | UI | ✅ Pass ×3 | See DEF-04 |
 | TC-LOGIN-08 Navigation links | UI | ✅ Pass | |
 | TC-LOGIN-09 HTTPS, masking, labels, switch | UI | ✅ Pass | See DEF-05 |
@@ -97,14 +95,14 @@ Every run produces:
 - **Reports**:
   - HTML: `reports/html` (`npm run report`);
   - JUnit: `reports/junit/results.xml`;
-  - Allure: `reports/allure-results` → `reports/allure-report` (`npm run allure`). Statistic of this run: `{ failed: 6, skipped: 1, passed: 22, total: 29 }`.
+  - Allure: `reports/allure-results` → `reports/allure-report` (`npm run allure`). Statistic of this run: `{ failed: 6, skipped: 0, passed: 22, total: 28 }`.
 
 In CI, the same reports are uploaded as the `playwright-reports` artifact (14 days). On `main`, the Allure report (with history) and the Playwright HTML report (`/playwright/`) are published to GitHub Pages.
 
 ## 5. Coverage against the plan
 
-- All 21 planned case IDs are automated; 29 tests in total, with parameterised variants.
-- Login is covered with positive and negative paths through the UI and the API: valid, wrong password, unregistered, empty, bad format and malformed requests. Lockout is covered conditionally.
+- All 20 planned case IDs are automated; 28 tests in total, with parameterised variants.
+- Login is covered with positive and negative paths through the UI and the API: valid, wrong password, unregistered, empty, bad format and malformed requests. Lockout or throttling is not covered (out of scope: no dedicated account that can safely be locked).
 - New Test Case is covered for create, required-field validation (UI and API), step order, the Automated flag, an optional Description, back navigation and the list. Authorization is covered at API level.
 
 ## 6. Conclusion and recommendation
@@ -114,5 +112,5 @@ In CI, the same reports are uploaded as the `playwright-reports` artifact (14 da
   - **DEF-04**: stop storing the password; Remember me should only keep the email or use a long-lived refresh token;
   - **DEF-02**: return the same status for every failed login.
 - **Fix next**: DEF-01, DEF-03 and DEF-05.
-- **Confirm the lockout policy** with the product owner and provide a dedicated account, so TC-LOGIN-06 can run.
+- **Lockout or throttling is untested.** If it matters for release, confirm the policy with the product owner and provide a dedicated account that can be locked.
 - **Mark known failures**: once tickets exist, mark the failing tests `test.fail()` with the ticket in an annotation, so the CI status stays meaningful while the defects are open.

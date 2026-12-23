@@ -2,8 +2,9 @@
 
 Scope and priorities come from the [Test Plan](test-plan.md). Status reflects the latest run, recorded in the [Test Report](test-report.md).
 
-- **Pass / Fail / Skip**: the result of the latest automated run.
+- **Pass / Fail**: the result of the latest automated run.
 - **Fail** means the test found a product defect (DEF-xx in the report). It does not mean the test is broken.
+- **TC-LOGIN-06** (lockout or throttling) was removed as out of scope: no dedicated account is available that can safely be locked. The ID is not reused.
 
 ## Login: UI
 
@@ -55,23 +56,13 @@ Scope and priorities come from the [Test Plan](test-plan.md). Status reflects th
 | Automation | `tests/auth/login.spec.ts:78` |
 | Status | **Fail (4/4): DEF-01**. There is no format validation, the request reaches the backend, and only the generic login error is shown |
 
-### TC-LOGIN-06: Repeated failed attempts lock or throttle (conditional)
-| | |
-|---|---|
-| Priority / Type | Medium / Negative · `@regression @auth` |
-| Preconditions | A dedicated user (`LOCKOUT_USER_EMAIL` / `LOCKOUT_USER_PASSWORD`); threshold `LOCKOUT_THRESHOLD` (default 5) |
-| Steps | 1. Submit a wrong password N times 2. Submit the correct password |
-| Expected | A lock or throttle message is shown and the valid login is rejected while the lock is active |
-| Automation | `tests/auth/login.spec.ts:86` |
-| Status | Skip (no dedicated user configured) |
-
 ### TC-LOGIN-07: Remember me
 | | |
 |---|---|
 | Priority / Type | Medium / Positive · `@regression @auth` (3 tests) |
 | Steps | a) Log in with Remember me on, restore the storage state in a new browser context, open `/dashboard` · b) Log in with Remember me on, end the session (tokens removed), open `/login` · c) Same as b) with Remember me off |
 | Expected | a) The user is still logged in · b) The email is pre-filled and Remember me is on · c) The email is empty and Remember me is off |
-| Automation | `tests/auth/login.spec.ts:110`, `:119`, `:129` |
+| Automation | `tests/auth/login.spec.ts:87`, `:96`, `:106` |
 | Status | Pass (3/3). Note: Remember me also stores the password; see DEF-04 |
 
 ### TC-LOGIN-08: Navigation links
@@ -80,7 +71,7 @@ Scope and priorities come from the [Test Plan](test-plan.md). Status reflects th
 | Priority / Type | Medium / Positive · `@regression @auth` |
 | Steps | 1. Click **Forgot Password** 2. Back to `/login`, click **Admin** in the top menu 3. Back to `/login`, click **Login** in the top menu |
 | Expected | `/forgot-password` with "Enter your email to receive instructions"; `/admin-login` with "Administration Log In"; Login stays on `/login` |
-| Automation | `tests/auth/login.spec.ts:140` |
+| Automation | `tests/auth/login.spec.ts:117` |
 | Status | Pass |
 
 ### TC-LOGIN-09: Security and usability of the login form
@@ -89,7 +80,7 @@ Scope and priorities come from the [Test Plan](test-plan.md). Status reflects th
 | Priority / Type | High / Security-Usability · `@regression @auth` |
 | Steps | 1. Open `/login` 2. Inspect the URL, password input, labels, placeholders and the Remember me switch; toggle it on and off |
 | Expected | Served over HTTPS; password `type="password"`; "Email" and "Password" labels and placeholders visible; Remember me visible, off by default, and toggles |
-| Automation | `tests/auth/login.spec.ts:162` |
+| Automation | `tests/auth/login.spec.ts:139` |
 | Status | Pass (labels are visible but not associated with their inputs; see DEF-05) |
 
 ## New Test Case: UI

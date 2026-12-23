@@ -19,8 +19,6 @@ concurrency:
 env:
   TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
   TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
-  LOCKOUT_USER_EMAIL: ${{ secrets.LOCKOUT_USER_EMAIL }}
-  LOCKOUT_USER_PASSWORD: ${{ secrets.LOCKOUT_USER_PASSWORD }}
   REDACT_VALUES: ${{ secrets.REDACT_VALUES }}
 
 jobs:

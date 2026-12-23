@@ -8,7 +8,7 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 
 **Objectives**
 - Verify the functional, validation, security and usability requirements of both features.
-- Cover positive and negative paths for Login, including invalid credentials and lock/throttle behaviour.
+- Cover positive and negative paths for Login, including invalid credentials, invalid input and malformed requests.
 - Cover create, validate and save errors for New Test Case, and confirm that saved test cases appear in the Test Case List.
 - Verify the same rules at API level where the backend enforces them.
 
@@ -37,7 +37,7 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 | New Test Case route | `/new-testcase` · `POST /api/candidate/testcases` |
 | Saved test case route | `/edit-testcase/:id` · `GET/DELETE /api/candidate/testcases/:id` |
 | Session storage | JWT in `localStorage` (`jwtSandboxToken`, `jwtSandboxRefreshToken`), no session cookie |
-| Lockout policy | Unconfirmed; TC-LOGIN-06 runs only with a dedicated user |
+| Lockout policy | Not tested (out of scope, see section 9) |
 
 Confirmed during exploration:
 - **Field validation copy**: "Email is required", "Password is required", "Title is required", "Expected result is required", "There must be at least one test step".
@@ -45,7 +45,7 @@ Confirmed during exploration:
 - **Assertion policy**: the UI tests assert that errors are visible, per the original plan, while the API tests assert the exact error bodies.
 
 Changes from the first draft of this plan:
-- **TC-LOGIN-06** is conditional. It runs only when `LOCKOUT_USER_EMAIL` / `LOCKOUT_USER_PASSWORD` are set, so the shared account is never locked.
+- **TC-LOGIN-06** (lockout or throttling after repeated failed attempts) was **removed**. It needs a dedicated account that can safely be locked, and none is available. Running it on the shared account could lock the only test user. The ID is not reused.
 - **TC-LOGIN-07** was reworked. The app keeps the session in `localStorage`, so there is no session cookie whose expiry could be compared. Remember me stores the email and an encrypted password and pre-fills the form on the next visit. The case now verifies that behaviour, and that a session restored from storage stays logged in.
 
 ## 4. Requirements traceability
@@ -54,7 +54,7 @@ Changes from the first draft of this plan:
 |---|---|
 | Log in with Email and Password | TC-LOGIN-01, TC-API-AUTH-01 |
 | Login button submits and redirects to dashboard | TC-LOGIN-01 |
-| Error message when login fails | TC-LOGIN-02, TC-LOGIN-03, TC-LOGIN-06, TC-API-AUTH-02, TC-API-AUTH-03 |
+| Error message when login fails | TC-LOGIN-02, TC-LOGIN-03, TC-API-AUTH-02, TC-API-AUTH-03 |
 | Failure must not reveal whether an account exists | TC-LOGIN-03, TC-API-AUTH-03 |
 | Remember me keeps user logged in longer | TC-LOGIN-07 |
 | Forgot Password link | TC-LOGIN-08 |
@@ -90,7 +90,6 @@ Changes from the first draft of this plan:
 | TC-LOGIN-03 | Unregistered email shows the same generic error | UI | Negative | Medium | `@regression @auth` |
 | TC-LOGIN-04 | Empty fields blocked on frontend, no backend call | UI | Negative | High | `@regression @auth` |
 | TC-LOGIN-05 | Invalid email format rejected (4 values) | UI | Negative | Medium | `@regression @auth` |
-| TC-LOGIN-06 | Repeated failed attempts lock or throttle (conditional) | UI | Negative | Medium | `@regression @auth` |
 | TC-LOGIN-07 | Remember me: session restored, email pre-filled only when on | UI | Positive | Medium | `@regression @auth` |
 | TC-LOGIN-08 | Forgot Password, Admin and Login links navigate correctly | UI | Positive | Medium | `@regression @auth` |
 | TC-LOGIN-09 | HTTPS, masked password, labels and Remember me | UI | Security/Usability | High | `@regression @auth` |
@@ -131,12 +130,11 @@ Detailed steps and expected results for every case are in [test-cases.md](test-c
 
 | Risk | Mitigation |
 |---|---|
-| The lockout policy is unconfirmed | TC-LOGIN-06 is conditional and uses a dedicated user |
-| Lockout testing could block the shared account | Only a dedicated account is used for TC-LOGIN-06 |
+| Lockout or throttling behaviour is unverified | Out of scope; recorded as a gap in the test report |
 | The sandbox account is shared by several people | Unique titles per run and worker; teardown deletes only titles this run created |
 | The app has no `data-testid` attributes and unlabelled inputs | Semantic locators where possible; documented CSS fallbacks for validation messages |
 | Sandbox downtime or data reset | Setup failures are reported as setup errors, separate from product failures |
 
 ## 9. Out of scope
 
-Cross-browser and mobile testing, performance and load testing, the internals of the Forgot Password and Admin login pages (only navigation to them is tested), and the other candidate modules.
+Account lockout or throttling after repeated failed logins (no dedicated account that can be locked), cross-browser and mobile testing, performance and load testing, the internals of the Forgot Password and Admin login pages (only navigation to them is tested), and the other candidate modules.
