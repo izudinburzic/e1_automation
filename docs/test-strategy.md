@@ -1,0 +1,92 @@
+# Test Strategy: QA Sandbox (Login and New Test Case)
+
+## 1. Purpose and scope
+
+This strategy describes how the Login and New Test Case features of the QA Sandbox application (`https://qa-sandbox.ni.htec.rs`) are tested. It sets the test levels, tools, data and environment rules, and the quality gates for the automated suite.
+
+**In scope**
+- Candidate login: credentials, validation, error handling, Remember me, navigation links, basic security and usability.
+- New Test Case: create, required-field validation, step order, the Automated toggle, back navigation, and the Test Case List.
+- The REST endpoints behind both features: `POST /api/candidate/login` and `/api/candidate/testcases` (list, create, get, delete).
+
+**Out of scope**: cross-browser and mobile, performance and load, the internals of the Forgot Password and Admin pages, and the other candidate modules (Playground, Reports, Exam).
+
+## 2. Test levels
+
+| Level | What it verifies | Where |
+|---|---|---|
+| UI end-to-end | Real user flows in Chrome: what the user sees, validation, navigation, persistence | `tests/auth`, `tests/testcases` |
+| API | Contract and rules of the backend: status codes, error bodies, validation, authorization, persistence | `tests/api` |
+| Exploratory (AI-assisted) | Page structure, network calls, client-side logic. Done through the Playwright MCP server and by reading the app's JS bundle | Findings in the test report |
+
+Each rule is verified at the cheapest level that proves it. Required-field rules are checked through the API (fast and precise) and once through the UI (the user sees the errors). Session handling and Remember me are UI-only because they live in the browser.
+
+## 3. Risk-based priorities
+
+| Risk | Impact | Coverage |
+|---|---|---|
+| A valid user cannot log in | Critical: blocks everything | `@smoke @critical` UI + API |
+| The login form leaks whether an account exists, or crashes on bad input | Security | UI + API negative tests |
+| A test case is lost or saved incomplete | High: core feature | UI create + API CRUD and validation |
+| Invalid input reaches the backend | Medium | Network-level check that no login request is sent |
+| Lockout or throttling missing | Medium (security) | Conditional test with a dedicated account |
+
+## 4. Approach and design rules
+
+- **Framework**: Playwright Test with TypeScript (strict), Page Object Model, and fixtures. The full rule set is in [`CLAUDE.md`](../CLAUDE.md), which serves as this project's `rules.md`. It covers architecture, the locator hierarchy, test data, coding standards, the framework structure and reporting.
+- **Locators**: role, label, placeholder and text first. CSS is used only as a documented fallback (`// LOCATOR-FALLBACK:` comment). The app has no `data-testid` attributes and its inputs have no associated labels, so a few validation-message locators use stable class names.
+- **Assertions**: web-first assertions for UI, generic matchers for API bodies. Custom messages are added where a failure would otherwise be unclear.
+- **Independence**: every test creates its own data and runs in parallel (`fullyParallel`). There are no ordering assumptions.
+
+## 5. Test data
+
+- **Generated data**: factories in `src/data/factories` with a per-test seeded Faker. The seed is a hash of the test title, attached to every result as `faker-seed`, and can be overridden with `TEST_SEED`.
+- **Uniqueness**: titles and emails carry `RUN_ID` and the worker index, so parallel runs and CI runs never collide.
+- **Static data**: `src/data/static/invalid-emails.json`.
+- **Setup and teardown through the API**: preconditions such as "a test case already exists" are created through the API. Every test case created through the UI is registered with the `testCaseCleanup` fixture and deleted after the test, even when the test fails.
+- **Credentials**: read only from environment variables through `src/utils/env.ts` (`.env` locally, repository secrets in CI). They are never committed or attached to reports.
+- **Report hygiene**: Playwright traces and Allure's raw action steps record typed values, including the password. Reports that are published (CI, `PUBLIC_REPORT=1`) therefore contain no traces and no raw action steps. Each run's output was scanned to confirm the password does not appear.
+
+## 6. Environments and tools
+
+| Item | Value |
+|---|---|
+| Application | `https://qa-sandbox.ni.htec.rs` (shared sandbox) |
+| Browser | Chromium (Playwright `Desktop Chrome` device) |
+| Runner | Playwright Test 1.65, Node.js 24 |
+| Reporting | List or GitHub console, HTML, JUnit XML, Allure |
+| Browser control for AI | Playwright MCP server (`.mcp.json`), using the installed Google Chrome |
+| CI | GitHub Actions; report published to GitHub Pages |
+
+## 7. Entry and exit criteria
+
+**Entry**: the sandbox is reachable over HTTPS, the test account credentials are configured, and `npm run typecheck` passes.
+
+**Exit**:
+- Every `@critical` and `@smoke` test passes.
+- Every failure is analysed and either fixed (test defect) or logged (product defect).
+- No test passes only on retry. A flaky test is fixed or quarantined with a ticket.
+
+## 8. Defect management
+
+A failing test is first classified as a test defect, an environment issue or a product defect.
+- **Product defects** are logged with the failing test, steps, evidence (screenshot, trace, request and response) and a severity.
+- **Tests stay red** while the defect is open, so the report shows the real state of the product.
+- **Known failures**: once a ticket exists, the test can be marked `test.fail()` with the ticket in an annotation.
+
+## 9. Execution and reporting
+
+- **Local runs**: `npm test`. `npm run test:evidence` captures a screenshot and trace for every test.
+- **CI runs**: the workflow runs on every push and pull request. It:
+  - uploads the HTML report, JUnit results and raw artifacts for 14 days;
+  - shows the JUnit results in the run summary;
+  - on `main`, publishes the Allure report (with run history) and the Playwright HTML report to GitHub Pages.
+- **Results**: the latest run is documented in the [test report](test-report.md).
+
+## 10. Use of AI
+
+The suite was built with Claude Code as the AI assistant, in place of Amazon Q.
+- **Rules and plan first**: `CLAUDE.md` and the test plan define the rules and the scope before any code was generated.
+- **Exploring the app**: the AI explored the app with Playwright, and later through the MCP server. It read the client bundle to find routes, validation rules and API endpoints, and probed the API.
+- **Generating code**: page objects, fixtures, tests, the CI workflow and these documents were generated from those inputs. Every result was verified by running it against the live sandbox.
+- **Prompt history**: the prompts used are listed in [prompt-history.md](prompt-history.md).

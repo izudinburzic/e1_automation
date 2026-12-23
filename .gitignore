@@ -1,0 +1,10 @@
+node_modules/
+reports/
+test-results/
+allure-report/
+allure-results/
+playwright/.auth/
+playwright-report/
+blob-report/
+.playwright-mcp/
+.env

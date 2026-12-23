@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "--no-install",
+        "@playwright/mcp",
+        "--browser",
+        "chrome",
+        "--isolated",
+        "--test-id-attribute",
+        "data-testid",
+        "--output-dir",
+        "test-results/mcp"
+      ]
+    }
+  }
+}

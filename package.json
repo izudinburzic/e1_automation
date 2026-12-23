@@ -1,0 +1,34 @@
+{
+  "name": "qa-sandbox-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright E2E tests for the QA Sandbox Login and New Test Case features",
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:ui-tests": "playwright test tests/auth tests/testcases",
+    "test:api": "playwright test tests/api",
+    "test:login": "playwright test tests/auth",
+    "test:testcase": "playwright test tests/testcases",
+    "test:evidence": "cross-env EVIDENCE=1 playwright test",
+    "test:headed": "playwright test --headed --workers=1",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report reports/html",
+    "allure:generate": "allure generate reports/allure-results -o reports/allure-report --clean",
+    "allure": "npm run allure:generate && allure open reports/allure-report",
+    "mcp": "playwright-mcp --browser chrome --isolated --output-dir test-results/mcp"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/mcp": "^0.0.84",
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
+    "allure-commandline": "^2.46.1",
+    "allure-playwright": "^3.14.0",
+    "cross-env": "^10.1.0",
+    "dotenv": "^18.0.9",
+    "typescript": "^7.0.2"
+  }
+}
