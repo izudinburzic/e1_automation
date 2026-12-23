@@ -1,0 +1,1 @@
+POST https://qa-sandbox.ni.htec.rs/api/candidate/login
