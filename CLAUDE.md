@@ -415,8 +415,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], storageState: authFile }, dependencies: ['setup'] },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], storageState: authFile }, dependencies: ['setup'] },
+    { name: 'api', testMatch: /tests[\\/]api[\\/].*\.spec\.ts/ },
+    { name: 'chromium', testIgnore: /tests[\\/]api[\\/]/, use: { ...devices['Desktop Chrome'], storageState: authFile }, dependencies: ['setup'] },
+    { name: 'firefox', testIgnore: /tests[\\/]api[\\/]/, use: { ...devices['Desktop Firefox'], storageState: authFile }, dependencies: ['setup'] },
   ],
 });
 ```
@@ -546,7 +547,7 @@ export default defineConfig({
 
 ## 12. Cross-Browser and Parallel Execution
 
-- Every test runs on all browser projects (Chromium and Firefox). Browser-specific branches (`if (browserName === …)`) are forbidden. A test that cannot run on a browser is skipped with a ticket.
+- Every UI and hybrid test runs on all browser projects (Chromium and Firefox). API-only specs (`tests/api/`) need no browser, so they run once, in an `api` project that the browser projects ignore. Browser-specific branches (`if (browserName === …)`) are forbidden. A test that cannot run on a browser is skipped with a ticket.
 - `uniqueKey` includes `testInfo.project.name`, so the same test running at the same time on two browsers never creates colliding data.
 - Tests must pass with `--repeat-each=3` and with the default worker count before they are merged.
 
