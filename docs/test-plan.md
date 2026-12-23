@@ -4,13 +4,12 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 
 ## 1. Overview
 
-**Scope**: the Login feature and the New Test Case feature of the Sandbox application, through the UI and the REST API.
+**Scope**: the basic positive and negative flows of the Login and New Test Case features of the Sandbox application, through the UI and the REST API. This is the beginner-level suite. Further coverage is planned for the intermediate assignment (see section 8).
 
 **Objectives**
-- Verify the functional, validation, security and usability requirements of both features.
-- Cover positive and negative paths for Login, including invalid credentials, invalid input and malformed requests.
-- Cover create, validate and save errors for New Test Case, and confirm that saved test cases appear in the Test Case List.
-- Verify the same rules at API level where the backend enforces them.
+- Login: a valid user can log in, and invalid credentials or invalid input are rejected with an error.
+- New Test Case: a test case with the required fields is saved and listed, and missing required fields are reported without saving.
+- API: the same core rules hold at API level, for login and for creating test cases.
 
 **Browser**: Chrome only (Playwright `chromium` project, `devices['Desktop Chrome']`).
 
@@ -22,119 +21,86 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 - **Tags**: `@smoke`, `@regression`, `@critical`, plus one feature tag (`@auth` or `@testcase`).
 - **Data**:
   - each test creates its own data;
-  - test cases created by a test are removed in fixture teardown through the API;
-  - login credentials come from environment variables via `src/utils/env.ts`.
-- **Sessions**: Login tests run with an empty `storageState`. New Test Case tests use the authenticated state stored by `tests/auth.setup.ts`.
+  - test cases created by a test are removed through the API in fixture teardown;
+  - credentials come from environment variables via `src/utils/env.ts`.
+- **Sessions**: Login tests start with no session. New Test Case tests use the session saved by `tests/auth.setup.ts`.
 
-## 3. Environment and confirmed facts
+## 3. Environment
 
 | Item | Value |
 |---|---|
 | Base URL | `https://qa-sandbox.ni.htec.rs` (set via `BASE_URL`) |
 | Valid user | Provided out of band, through `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` (never committed) |
-| Login route / endpoint | `/login` · `POST /api/candidate/login` (returns `token`, `refreshToken`) |
-| Test Case List route | `/testcases` · `GET /api/candidate/testcases` |
-| New Test Case route | `/new-testcase` · `POST /api/candidate/testcases` |
-| Saved test case route | `/edit-testcase/:id` · `GET/DELETE /api/candidate/testcases/:id` |
-| Session storage | JWT in `localStorage` (`jwtSandboxToken`, `jwtSandboxRefreshToken`), no session cookie |
-| Lockout policy | Not tested (out of scope, see section 9) |
+| Login | `/login` · `POST /api/candidate/login` (returns `token`, `refreshToken`) |
+| Test Case List | `/testcases` · `GET /api/candidate/testcases` |
+| New Test Case | `/new-testcase` · `POST /api/candidate/testcases` |
+| Delete / get a test case | `DELETE` / `GET /api/candidate/testcases/:id` |
 
 Confirmed during exploration:
-- **Field validation copy**: "Email is required", "Password is required", "Title is required", "Expected result is required", "There must be at least one test step".
-- **Login failure copy**: "`<email>` is not authorized or wrong email/password combination".
-- **Assertion policy**: the UI tests assert that errors are visible, per the original plan, while the API tests assert the exact error bodies.
-
-Changes from the first draft of this plan:
-- **TC-LOGIN-06** (lockout or throttling after repeated failed attempts) was **removed**. It needs a dedicated account that can safely be locked, and none is available. Running it on the shared account could lock the only test user. The ID is not reused.
-- **TC-LOGIN-07** was reworked. The app keeps the session in `localStorage`, so there is no session cookie whose expiry could be compared. Remember me stores the email and an encrypted password and pre-fills the form on the next visit. The case now verifies that behaviour, and that a session restored from storage stays logged in.
+- **Validation messages**: "Email is required", "Password is required", "Title is required", "Expected result is required", "There must be at least one test step".
+- **Login failure message**: "`<email>` is not authorized or wrong email/password combination".
+- **Assertion policy**: UI tests assert that the error is visible; API tests assert the exact error body.
 
 ## 4. Requirements traceability
 
 | Requirement | Test case(s) |
 |---|---|
-| Log in with Email and Password | TC-LOGIN-01, TC-API-AUTH-01 |
-| Login button submits and redirects to dashboard | TC-LOGIN-01 |
-| Error message when login fails | TC-LOGIN-02, TC-LOGIN-03, TC-API-AUTH-02, TC-API-AUTH-03 |
-| Failure must not reveal whether an account exists | TC-LOGIN-03, TC-API-AUTH-03 |
-| Remember me keeps user logged in longer | TC-LOGIN-07 |
-| Forgot Password link | TC-LOGIN-08 |
-| Admin link goes to admin login | TC-LOGIN-08 |
-| Login link goes to /login or stays | TC-LOGIN-08 |
-| Empty field triggers no backend call | TC-LOGIN-04 |
-| Email valid format | TC-LOGIN-05 |
-| Password required | TC-LOGIN-04, TC-API-AUTH-04 |
-| Invalid input handled as a client error | TC-API-AUTH-04, TC-API-AUTH-05 |
-| Clear error messages for invalid input | TC-LOGIN-04, TC-LOGIN-05 |
-| HTTPS only | TC-LOGIN-09 |
-| Password masked | TC-LOGIN-09 |
-| Labels and placeholders | TC-LOGIN-09 |
-| Remember me visible and easy to use | TC-LOGIN-09 |
-| Create test case with Title, Description, Expected Result, Test Steps | TC-NTC-01, TC-NTC-03, TC-API-TC-01 |
-| Add multiple steps with Add Test Step | TC-NTC-03 |
-| Automated toggle (default off) | TC-NTC-03 |
-| Submit saves test case in list | TC-NTC-01, TC-NTC-03, TC-API-TC-01 |
-| Back arrow returns to list | TC-NTC-04 |
-| Title, Expected Result, Test Steps mandatory | TC-NTC-02, TC-API-TC-02 |
-| Empty required fields show errors on submit | TC-NTC-02 |
-| Steps listed in order and preserved | TC-NTC-03, TC-API-TC-01 |
-| Enter does not submit unless valid | TC-NTC-04 |
-| Placeholders "Title", "Description", "Expected Result", "Test step" | TC-NTC-04 |
-| Test case API requires authentication | TC-API-TC-03 |
+| Log in with Email and Password; Login redirects to the dashboard | TC-LOGIN-01, TC-API-01 |
+| Error message when login fails | TC-LOGIN-02, TC-API-01 |
+| Empty fields are blocked without a backend call; password is required | TC-LOGIN-03 |
+| Email must have a valid format | TC-LOGIN-04 |
+| Create a test case with Title, Expected Result and Test Steps; it is saved in the list | TC-NTC-01, TC-API-02 |
+| All previously created test cases are still listed | TC-NTC-01 |
+| Title, Expected Result and Test Steps are mandatory; empty fields show errors on submit | TC-NTC-02, TC-API-02 |
 
 ## 5. Test case summary
 
 | ID | Title | Level | Type | Priority | Tags |
 |---|---|---|---|---|---|
-| TC-LOGIN-01 | Valid login redirects to dashboard | UI | Positive | High | `@smoke @critical @auth` |
-| TC-LOGIN-02 | Wrong password shows error | UI | Negative | High | `@regression @auth` |
-| TC-LOGIN-03 | Unregistered email shows the same generic error | UI | Negative | Medium | `@regression @auth` |
-| TC-LOGIN-04 | Empty fields blocked on frontend, no backend call | UI | Negative | High | `@regression @auth` |
-| TC-LOGIN-05 | Invalid email format rejected (4 values) | UI | Negative | Medium | `@regression @auth` |
-| TC-LOGIN-07 | Remember me: session restored, email pre-filled only when on | UI | Positive | Medium | `@regression @auth` |
-| TC-LOGIN-08 | Forgot Password, Admin and Login links navigate correctly | UI | Positive | Medium | `@regression @auth` |
-| TC-LOGIN-09 | HTTPS, masked password, labels and Remember me | UI | Security/Usability | High | `@regression @auth` |
-| TC-NTC-01 | Create test case with required fields and see it in the list | UI | Positive | High | `@smoke @critical @testcase` |
-| TC-NTC-02 | Submit with empty required fields shows errors | UI | Negative | High | `@regression @testcase` |
-| TC-NTC-03 | Multiple steps keep order, Automated toggle, optional Description | UI | Positive | High | `@regression @testcase` |
-| TC-NTC-04 | Placeholders, Enter key and back arrow | UI | Usability | Medium | `@regression @testcase` |
-| TC-API-AUTH-01 | Valid credentials return a token | API | Positive | High | `@smoke @critical @auth` |
-| TC-API-AUTH-02 | Wrong password rejected with a generic error | API | Negative | High | `@regression @auth` |
-| TC-API-AUTH-03 | Unregistered email gets the same response as a wrong password | API | Security | High | `@regression @auth` |
-| TC-API-AUTH-04 | Request with no credentials rejected | API | Negative | Medium | `@regression @auth` |
-| TC-API-AUTH-05 | Missing email returns a client error, not a server error | API | Negative | Medium | `@regression @auth` |
-| TC-API-TC-01 | Create, list and delete a test case | API | Positive | High | `@smoke @critical @testcase` |
-| TC-API-TC-02 | Missing Title / Expected Result / Test Steps rejected (3 variants) | API | Negative | High | `@regression @testcase` |
-| TC-API-TC-03 | Requests without a token rejected | API | Security | High | `@regression @testcase` |
+| TC-LOGIN-01 | Valid login opens the dashboard | UI | Positive | High | `@smoke @critical @auth` |
+| TC-LOGIN-02 | Wrong password shows an error and creates no session | UI | Negative | High | `@regression @auth` |
+| TC-LOGIN-03 | Empty fields are blocked without a backend call | UI | Negative | High | `@regression @auth` |
+| TC-LOGIN-04 | Invalid email format is rejected (4 values) | UI | Negative | Medium | `@regression @auth` |
+| TC-NTC-01 | Test case with required fields is saved and listed | UI | Positive | High | `@smoke @critical @testcase` |
+| TC-NTC-02 | Empty required fields show errors and nothing is saved | UI | Negative | High | `@regression @testcase` |
+| TC-API-01 | Login API: valid credentials return a token; wrong password is rejected | API | Positive + Negative | High | `@smoke @critical @auth`, `@regression @auth` |
+| TC-API-02 | Test case API: create, list, delete; missing title is rejected | API | Positive + Negative | High | `@smoke @critical @testcase`, `@regression @testcase` |
 
-Detailed steps and expected results for every case are in [test-cases.md](test-cases.md).
+That is 8 test cases with 4 positive and 6 negative scenarios, automated as 13 tests plus the login setup. TC-LOGIN-04 has one test per invalid value, and each API case has one positive and one negative test. Steps and expected results are in [test-cases.md](test-cases.md).
 
-## 6. Schedule and deliverables
+## 6. Entry and exit criteria
 
-| Activity | Output |
-|---|---|
-| Rules and plan | `CLAUDE.md`, this plan |
-| Framework and test implementation | `src/`, `tests/`, `playwright.config.ts` |
-| Execution and reporting | HTML, JUnit and Allure reports; [test-report.md](test-report.md) |
-| CI publishing | `.github/workflows/e2e.yml`, GitHub Pages |
-
-## 7. Entry and exit criteria
-
-**Entry**: the sandbox is reachable over HTTPS, a valid test user exists, and `BASE_URL` and credentials are configured.
+**Entry**: the sandbox is reachable over HTTPS, a valid test user exists, and `BASE_URL` and the credentials are configured.
 
 **Exit**:
-- All Critical and High cases are executed in Chrome.
+- All 8 cases are executed in Chrome, and all `@critical` tests pass.
 - Every failure is analysed and logged as a defect or fixed.
-- No flaky tests: a test that passes only on retry is fixed or quarantined with a ticket.
+- No flaky tests.
 
-## 8. Risks
+## 7. Risks
 
 | Risk | Mitigation |
 |---|---|
-| Lockout or throttling behaviour is unverified | Out of scope; recorded as a gap in the test report |
-| The sandbox account is shared by several people | Unique titles per run and worker; teardown deletes only titles this run created |
+| The sandbox account is shared by several people | Unique titles per run and worker; teardown deletes only what this run created |
 | The app has no `data-testid` attributes and unlabelled inputs | Semantic locators where possible; documented CSS fallbacks for validation messages |
-| Sandbox downtime or data reset | Setup failures are reported as setup errors, separate from product failures |
+| The published report is public | Personal data is masked and redacted, and a leak check blocks publishing (see README) |
 
-## 9. Out of scope
+## 8. Out of scope (planned for the intermediate assignment)
 
-Account lockout or throttling after repeated failed logins (no dedicated account that can be locked), cross-browser and mobile testing, performance and load testing, the internals of the Forgot Password and Admin login pages (only navigation to them is tested), and the other candidate modules.
+- **Login**:
+  - an unregistered email shows the same message as a wrong password;
+  - Remember me;
+  - the navigation links (Forgot Password, Admin);
+  - HTTPS, password masking and labels;
+  - lockout or throttling.
+- **New Test Case**:
+  - step order;
+  - the Automated toggle;
+  - placeholders, the Enter key and the back arrow.
+- **API**:
+  - status codes for unregistered emails and malformed requests;
+  - the other required fields;
+  - requests without a token.
+- **Not planned**: cross-browser, mobile, performance and load testing.
+
+The full intermediate suite is kept on the `intermediate` branch.

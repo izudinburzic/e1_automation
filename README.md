@@ -4,7 +4,7 @@ Automated UI and API tests for the **Login** and **New Test Case** features of t
 
 | | |
 |---|---|
-| Tests | 28 (17 UI, 10 API, 1 auth setup) |
+| Tests | 8 test cases: 14 tests (9 UI, 4 API, 1 auth setup) |
 | Browser | Chromium (Desktop Chrome) |
 | Reports | Console, HTML, JUnit, Allure, published to GitHub Pages from CI |
 | Latest results | [docs/test-report.md](docs/test-report.md) |
@@ -109,7 +109,7 @@ The published report is public: a free GitHub account only offers public Pages. 
 |---|---|
 | Playwright traces (record typed values and API request bodies) | Turned off |
 | Videos (cannot be masked) | Turned off |
-| Screenshots (the login error repeats the email; Remember me pre-fills it; the dashboard shows the name) | Taken by the `page` fixture with those areas blacked out (`src/pages/components/personal-data.component.ts`) |
+| Screenshots (the login error repeats the email; the email field shows it; the dashboard shows the name) | Taken by the `page` fixture with those areas blacked out (`src/pages/components/personal-data.component.ts`) |
 | Error messages, step titles, console output, text attachments (for example the page snapshot of a failed test) | Redacted to `[redacted]` by `src/reporters/redaction.reporter.ts`, which runs before the HTML, JUnit and Allure reporters |
 | Raw Playwright action steps in Allure (`Fill "<value>"`) | Turned off (`detail: false`) |
 | Anything missed | `npm run report:check` scans every report file, including the zipped data inside the HTML report, and blocks publishing |
@@ -148,7 +148,6 @@ The published report is public: a free GitHub account only offers public Pages. 
 
 ## Known failing tests
 
-6 tests fail on purpose because they detect product defects. They are not test bugs. Details are in the [test report](docs/test-report.md#3-defects).
-- TC-LOGIN-05 ×4: no email-format validation.
-- TC-API-AUTH-03: different status codes reveal which accounts exist.
-- TC-API-AUTH-05: `500` when the email is missing.
+4 tests fail on purpose: TC-LOGIN-04 runs once for each of 4 invalid email formats, and each run detects product defect DEF-01 (no email-format validation). These are not test bugs. Details are in the [test report](docs/test-report.md#3-defects).
+
+The wider intermediate suite (28 tests, including checks for DEF-02 and DEF-03) is kept on the [`intermediate`](https://github.com/izudinburzic/e1_automation/tree/intermediate) branch.

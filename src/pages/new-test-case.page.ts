@@ -32,16 +32,6 @@ export class NewTestCasePage extends BasePage {
     await this.form.submit();
   }
 
-  /** Presses Enter in the Title field. */
-  async pressEnterInTitle(): Promise<void> {
-    await this.form.titleInput.press('Enter');
-  }
-
-  /** Presses Enter in the first test step field. */
-  async pressEnterInFirstStep(): Promise<void> {
-    await this.form.stepInput(0).press('Enter');
-  }
-
   /** Leaves the form with the back arrow. */
   async goBack(): Promise<TestCasesPage> {
     await this.header.backLink.click();

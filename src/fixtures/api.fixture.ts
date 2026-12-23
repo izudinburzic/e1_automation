@@ -11,7 +11,6 @@ export interface TestCaseCleanup {
 /** Fixtures that talk to the backend for setup and teardown. */
 export interface ApiFixtures {
   authClient: AuthClient;
-  anonymousTestCasesClient: TestCasesClient;
   testCasesClient: TestCasesClient;
   testCaseCleanup: TestCaseCleanup;
   existingTestCase: TestCase;
@@ -23,10 +22,6 @@ export interface ApiFixtures {
 export const apiTest = dataTest.extend<ApiFixtures>({
   authClient: async ({ request }, use) => {
     await use(new AuthClient(request));
-  },
-
-  anonymousTestCasesClient: async ({ request }, use) => {
-    await use(new TestCasesClient(request));
   },
 
   testCasesClient: async ({ request, authClient, testUser }, use) => {

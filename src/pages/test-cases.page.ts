@@ -1,6 +1,5 @@
 import { type Locator } from '@playwright/test';
 import { BasePage } from './base.page';
-import { EditTestCasePage } from './edit-test-case.page';
 import { NewTestCasePage } from './new-test-case.page';
 import { SideMenuComponent } from './components/side-menu.component';
 
@@ -28,11 +27,5 @@ export class TestCasesPage extends BasePage {
   async openNewTestCase(): Promise<NewTestCasePage> {
     await this.newTestCaseButton.click();
     return new NewTestCasePage(this.page);
-  }
-
-  /** Opens a saved test case by its title. */
-  async openTestCase(title: string): Promise<EditTestCasePage> {
-    await this.testCaseCard(title).click();
-    return new EditTestCasePage(this.page);
   }
 }

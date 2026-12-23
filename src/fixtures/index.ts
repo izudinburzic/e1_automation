@@ -7,5 +7,4 @@ import { pagesTest } from './pages.fixture';
 export const test = mergeTests(apiTest, pagesTest, networkTest);
 
 export { expect };
-export type { RestoredSession } from './pages.fixture';
 export type { TestCaseCleanup } from './api.fixture';

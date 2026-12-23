@@ -4,90 +4,53 @@ Scope and priorities come from the [Test Plan](test-plan.md). Status reflects th
 
 - **Pass / Fail**: the result of the latest automated run.
 - **Fail** means the test found a product defect (DEF-xx in the report). It does not mean the test is broken.
-- **TC-LOGIN-06** (lockout or throttling) was removed as out of scope: no dedicated account is available that can safely be locked. The ID is not reused.
 
 ## Login: UI
 
-### TC-LOGIN-01: Valid login redirects to dashboard
+### TC-LOGIN-01: Valid login opens the dashboard
 | | |
 |---|---|
 | Priority / Type | High / Positive · `@smoke @critical @auth` |
 | Preconditions | An active user exists; the browser has no session |
 | Steps | 1. Open `/login` 2. Enter the valid email and password 3. Click **Login** |
-| Expected | The user lands on `/dashboard` and the authenticated side menu (Test Cases link) is shown |
-| Automation | `tests/auth/login.spec.ts:22` |
+| Expected | The user lands on `/dashboard` and the side menu (Test Cases link) is shown |
+| Automation | `tests/auth/login.spec.ts:15` |
 | Status | Pass |
 
-### TC-LOGIN-02: Wrong password shows error
+### TC-LOGIN-02: Wrong password shows an error and creates no session
 | | |
 |---|---|
 | Priority / Type | High / Negative · `@regression @auth` |
 | Preconditions | An active user exists |
 | Steps | 1. Open `/login` 2. Enter the valid email and a wrong password 3. Click **Login** |
 | Expected | A login error is shown, the URL stays `/login`, and no session token is stored |
-| Automation | `tests/auth/login.spec.ts:28` |
+| Automation | `tests/auth/login.spec.ts:21` |
 | Status | Pass |
 
-### TC-LOGIN-03: Unregistered email shows the same generic error
-| | |
-|---|---|
-| Priority / Type | Medium / Negative · `@regression @auth` |
-| Steps | 1. Log in with a registered email and a wrong password; note the message 2. Log in with an unregistered email |
-| Expected | The message is identical apart from the echoed email, so it does not reveal whether the account exists; the URL stays `/login` |
-| Automation | `tests/auth/login.spec.ts:35` |
-| Status | Pass (the UI text is the same; see TC-API-AUTH-03 for the status-code difference) |
-
-### TC-LOGIN-04: Empty fields blocked on the frontend, no backend call
+### TC-LOGIN-03: Empty fields are blocked without a backend call
 | | |
 |---|---|
 | Priority / Type | High / Negative · `@regression @auth` |
 | Steps | 1. Open `/login` and record requests to `/api/candidate/login` 2. Submit with both fields empty 3. Submit with only the email 4. Submit with only the password |
-| Expected | "Email is required" / "Password is required" are shown for the empty fields, the URL stays `/login`, and zero login requests are sent |
-| Automation | `tests/auth/login.spec.ts:52` |
+| Expected | "Email is required" / "Password is required" are shown for the empty fields, the URL stays `/login`, and no login request is sent |
+| Automation | `tests/auth/login.spec.ts:28` |
 | Status | Pass |
 
-### TC-LOGIN-05: Invalid email format rejected
+### TC-LOGIN-04: Invalid email format is rejected
 | | |
 |---|---|
 | Priority / Type | Medium / Negative · `@regression @auth` (one test per value) |
 | Data | `user`, `user@`, `user.com`, `@example.com` (`src/data/static/invalid-emails.json`) |
 | Steps | 1. Open `/login` 2. Enter the invalid email and any password 3. Click **Login** |
 | Expected | An email-format message is shown, no login request is sent, and the URL stays `/login` |
-| Automation | `tests/auth/login.spec.ts:78` |
-| Status | **Fail (4/4): DEF-01**. There is no format validation, the request reaches the backend, and only the generic login error is shown |
-
-### TC-LOGIN-07: Remember me
-| | |
-|---|---|
-| Priority / Type | Medium / Positive · `@regression @auth` (3 tests) |
-| Steps | a) Log in with Remember me on, restore the storage state in a new browser context, open `/dashboard` · b) Log in with Remember me on, end the session (tokens removed), open `/login` · c) Same as b) with Remember me off |
-| Expected | a) The user is still logged in · b) The email is pre-filled and Remember me is on · c) The email is empty and Remember me is off |
-| Automation | `tests/auth/login.spec.ts:87`, `:96`, `:106` |
-| Status | Pass (3/3). Note: Remember me also stores the password; see DEF-04 |
-
-### TC-LOGIN-08: Navigation links
-| | |
-|---|---|
-| Priority / Type | Medium / Positive · `@regression @auth` |
-| Steps | 1. Click **Forgot Password** 2. Back to `/login`, click **Admin** in the top menu 3. Back to `/login`, click **Login** in the top menu |
-| Expected | `/forgot-password` with "Enter your email to receive instructions"; `/admin-login` with "Administration Log In"; Login stays on `/login` |
-| Automation | `tests/auth/login.spec.ts:117` |
-| Status | Pass |
-
-### TC-LOGIN-09: Security and usability of the login form
-| | |
-|---|---|
-| Priority / Type | High / Security-Usability · `@regression @auth` |
-| Steps | 1. Open `/login` 2. Inspect the URL, password input, labels, placeholders and the Remember me switch; toggle it on and off |
-| Expected | Served over HTTPS; password `type="password"`; "Email" and "Password" labels and placeholders visible; Remember me visible, off by default, and toggles |
-| Automation | `tests/auth/login.spec.ts:139` |
-| Status | Pass (labels are visible but not associated with their inputs; see DEF-05) |
+| Automation | `tests/auth/login.spec.ts:54` |
+| Status | **Fail (4/4): DEF-01**. There is no format validation; the request reaches the backend and only the generic login error is shown |
 
 ## New Test Case: UI
 
-All cases start logged in, on the New Test Case form opened from the Test Case List.
+Both cases start logged in, on the New Test Case form opened from the Test Case List.
 
-### TC-NTC-01: Create a test case with required fields and see it in the list
+### TC-NTC-01: Test case with required fields is saved and listed
 | | |
 |---|---|
 | Priority / Type | High / Positive · `@smoke @critical @testcase` |
@@ -97,7 +60,7 @@ All cases start logged in, on the New Test Case form opened from the Test Case L
 | Automation | `tests/testcases/new-test-case.spec.ts:13` |
 | Status | Pass |
 
-### TC-NTC-02: Empty required fields show errors
+### TC-NTC-02: Empty required fields show errors and nothing is saved
 | | |
 |---|---|
 | Priority / Type | High / Negative · `@regression @testcase` |
@@ -106,38 +69,22 @@ All cases start logged in, on the New Test Case form opened from the Test Case L
 | Automation | `tests/testcases/new-test-case.spec.ts:24` |
 | Status | Pass |
 
-### TC-NTC-03: Multiple steps keep order, Automated toggle, optional Description
+## API
+
+### TC-API-01: Login API
 | | |
 |---|---|
-| Priority / Type | High / Positive · `@regression @testcase` |
-| Steps | 1. Check that Automated is off 2. Enter Title and Expected Result, leave Description empty 3. Add three steps 4. Turn Automated on and submit 5. Open the saved test case |
-| Expected | Automated is off by default; the case saves without a Description; the three steps are shown in the entered order; Automated is on |
-| Automation | `tests/testcases/new-test-case.spec.ts:64` |
-| Status | Pass |
+| Priority / Type | High / Positive + Negative · `@auth` |
+| Endpoint | `POST /api/candidate/login` |
+| Checks | **a) Positive**: valid email and password → `200` with `token` and `refreshToken` · **b) Negative**: valid email and a wrong password → `400`, no token, body `email` = "…is not authorized or wrong email/password combination" |
+| Automation | `tests/api/auth.api.spec.ts:6` (a), `:16` (b) |
+| Status | Pass (2/2) |
 
-### TC-NTC-04: Placeholders, Enter key and back arrow
+### TC-API-02: Test case API
 | | |
 |---|---|
-| Priority / Type | Medium / Usability · `@regression @testcase` |
-| Steps | 1. Check the placeholders 2. Enter only a Title, press Enter in Title and in the first step 3. Fill all required fields and click the back arrow |
-| Expected | Placeholders "Title", "Description", "Expected Result", "Test step"; Enter does not submit an invalid form; the back arrow returns to `/testcases` and nothing is saved |
-| Automation | `tests/testcases/new-test-case.spec.ts:85` |
-| Status | Pass |
-
-## Login: API (`POST /api/candidate/login`)
-
-| ID | Title | Request | Expected | Automation | Status |
-|---|---|---|---|---|---|
-| TC-API-AUTH-01 | Valid credentials return a token | Valid email and password | `200`, body has `token` and `refreshToken` | `tests/api/auth.api.spec.ts:7` | Pass |
-| TC-API-AUTH-02 | Wrong password rejected | Valid email, wrong password | `400`, no token, `email` = generic "…is not authorized or wrong email/password combination" | `tests/api/auth.api.spec.ts:17` | Pass |
-| TC-API-AUTH-03 | Unregistered email gets the same response | Unregistered email, any password | Same status (`400`) and generic message as TC-API-AUTH-02 | `tests/api/auth.api.spec.ts:27` | **Fail: DEF-02** (returns `401`) |
-| TC-API-AUTH-04 | No credentials rejected | `{}` | `401`, no token | `tests/api/auth.api.spec.ts:35` | Pass |
-| TC-API-AUTH-05 | Missing email is a client error | Password only | `4xx` | `tests/api/auth.api.spec.ts:42` | **Fail: DEF-03** (returns `500`) |
-
-## Test cases: API (`/api/candidate/testcases`)
-
-| ID | Title | Request | Expected | Automation | Status |
-|---|---|---|---|---|---|
-| TC-API-TC-01 | Create, list and delete | `POST` a full test case with 3 steps and `automated: true`; `GET` list; `DELETE /:id`; `GET /:id` | `200` on create; the list returns every field with step order kept; after delete, `GET /:id` returns `404` | `tests/api/test-cases.api.spec.ts:18` | Pass |
-| TC-API-TC-02 | Required fields enforced (3 variants) | `POST` with an empty `title` / an empty `expected_result` / `test_steps: []` | `400` with `{"title":"Title is required"}` / `{"expected_result":"Expected result is required"}` / `{"test_steps":"There must be at least one test step"}`; nothing saved | `tests/api/test-cases.api.spec.ts:50` | Pass (3/3) |
-| TC-API-TC-03 | Authentication required | `GET` and `POST` without a token | `401` for both | `tests/api/test-cases.api.spec.ts:62` | Pass |
+| Priority / Type | High / Positive + Negative · `@testcase` |
+| Endpoint | `POST`, `GET`, `DELETE /api/candidate/testcases` |
+| Checks | **a) Positive**: create a full test case → `200`; the list returns it with every field and step; after `DELETE`, `GET /:id` returns `404` · **b) Negative**: create with an empty title → `400` with `{"title":"Title is required"}`, and nothing is saved |
+| Automation | `tests/api/test-cases.api.spec.ts:6` (a), `:37` (b) |
+| Status | Pass (2/2) |

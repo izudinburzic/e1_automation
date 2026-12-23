@@ -2,34 +2,35 @@
 
 ## 1. Purpose and scope
 
-This strategy describes how the Login and New Test Case features of the QA Sandbox application (`https://qa-sandbox.ni.htec.rs`) are tested. It sets the test levels, tools, data and environment rules, and the quality gates for the automated suite.
+This strategy describes how the basic positive and negative flows of the Login and New Test Case features of the QA Sandbox application (`https://qa-sandbox.ni.htec.rs`) are tested. It sets the test levels, tools, data and environment rules, and the quality gates for the automated suite.
 
 **In scope**
-- Candidate login: credentials, validation, error handling, Remember me, navigation links, basic security and usability.
-- New Test Case: create, required-field validation, step order, the Automated toggle, back navigation, and the Test Case List.
-- The REST endpoints behind both features: `POST /api/candidate/login` and `/api/candidate/testcases` (list, create, get, delete).
+- Candidate login: valid credentials, wrong password, empty fields and email format.
+- New Test Case: create with the required fields, required-field validation, and the Test Case List.
+- The REST endpoints behind both features: `POST /api/candidate/login` and `/api/candidate/testcases` (create, list, get, delete), with one positive and one negative test each.
 
-**Out of scope**: cross-browser and mobile, performance and load, the internals of the Forgot Password and Admin pages, and the other candidate modules (Playground, Reports, Exam).
+**Out of scope**: the wider coverage planned for the intermediate assignment (listed in the test plan, section 8), cross-browser and mobile, performance and load, the internals of the Forgot Password and Admin pages, and the other candidate modules (Playground, Reports, Exam).
 
 ## 2. Test levels
 
 | Level | What it verifies | Where |
 |---|---|---|
-| UI end-to-end | Real user flows in Chrome: what the user sees, validation, navigation, persistence | `tests/auth`, `tests/testcases` |
-| API | Contract and rules of the backend: status codes, error bodies, validation, authorization, persistence | `tests/api` |
+| UI end-to-end | Real user flows in Chrome: what the user sees, validation, persistence in the list | `tests/auth`, `tests/testcases` |
+| API | Rules of the backend: status codes, error bodies, validation, persistence | `tests/api` |
 | Exploratory (AI-assisted) | Page structure, network calls, client-side logic. Done through the Playwright MCP server and by reading the app's JS bundle | Findings in the test report |
 
-Each rule is verified at the cheapest level that proves it. Required-field rules are checked through the API (fast and precise) and once through the UI (the user sees the errors). Session handling and Remember me are UI-only because they live in the browser.
+Each rule is verified at the cheapest level that proves it. Required-field rules are checked through the API (fast and precise) and once through the UI (the user sees the errors).
 
 ## 3. Risk-based priorities
 
 | Risk | Impact | Coverage |
 |---|---|---|
 | A valid user cannot log in | Critical: blocks everything | `@smoke @critical` UI + API |
-| The login form leaks whether an account exists, or crashes on bad input | Security | UI + API negative tests |
-| A test case is lost or saved incomplete | High: core feature | UI create + API CRUD and validation |
+| Wrong credentials are accepted | Critical (security) | UI + API negative tests |
+| A test case is lost or saved incomplete | High: core feature | UI create and validation, API create-list-delete and validation |
 | Invalid input reaches the backend | Medium | Network-level check that no login request is sent |
-| Lockout or throttling missing | Medium (security) | Not covered: needs a dedicated account that can safely be locked, and none is available. Recorded as a gap |
+| Account enumeration and crashes on malformed requests | Medium (security) | Not covered by the beginner suite; found during exploration and recorded in the test report (DEF-02, DEF-03) |
+| Lockout or throttling missing | Medium (security) | Not covered: needs a dedicated account that can safely be locked, and none is available |
 
 ## 4. Approach and design rules
 
