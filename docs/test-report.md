@@ -53,7 +53,7 @@ The 14 tests are the login setup, 9 UI tests and 4 API tests. TC-LOGIN-04 runs o
 
 ### Additional findings from exploration
 
-These were found while exploring the app and the API. They are not covered by this beginner suite. Tests for them are planned for the intermediate assignment and already exist on the `intermediate` branch.
+These were found while exploring the app and the API. They are not covered by the automated suite.
 
 | ID | Severity | Finding |
 |---|---|---|
@@ -82,11 +82,11 @@ In CI, the same reports are uploaded as the `playwright-reports` artifact (14 da
 - All 8 planned test cases are automated and were executed.
 - **Login**: positive (valid login) and negative (wrong password, empty fields, invalid email format), in the UI and the API.
 - **New Test Case**: positive (create, then listed with existing test cases) and negative (missing required fields), in the UI and the API.
-- Items deliberately left for the intermediate assignment are listed in the [test plan, section 8](test-plan.md#8-out-of-scope).
+- Items deliberately left out are listed in the [test plan, section 8](test-plan.md#8-out-of-scope).
 
 ## 6. Conclusion and recommendation
 
 - **Release readiness**: the basic Login and New Test Case flows work. The only defect found by this suite (DEF-01) is Medium and does not block use.
 - **Fix DEF-01**: add client-side email-format validation, so invalid emails never reach the backend.
-- **Review the exploration findings**, DEF-04 and DEF-02 first because they are security issues, and cover them with tests in the intermediate suite.
+- **Review the exploration findings**, DEF-04 and DEF-02 first because they are security issues, and add tests for them.
 - **Mark known failures**: once DEF-01 has a ticket, mark TC-LOGIN-04 `test.fail()` with the ticket in an annotation, so the CI status stays green while the defect is open.

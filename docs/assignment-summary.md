@@ -35,7 +35,7 @@ Automated test suite for the **Login** and **New Test Case** features of the QA 
 
 - **Positive and negative scenarios** are covered for both Login and New Test Case, through the UI and the API.
 - **The 4 failures are one real product defect** (DEF-01): the login form has no email-format validation, so all 4 invalid email values reach the backend.
-- **Further findings** from exploration (account enumeration through status codes, a server error on malformed login, the password stored by Remember me, unlabelled inputs) are documented in the [test report](test-report.md) for the intermediate assignment.
+- **Further findings** from exploration (account enumeration through status codes, a server error on malformed login, the password stored by Remember me, unlabelled inputs) are documented in the [test report](test-report.md).
 
 ## Key decisions
 

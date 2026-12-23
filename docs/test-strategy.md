@@ -9,7 +9,7 @@ This strategy describes how the basic positive and negative flows of the Login a
 - New Test Case: create with the required fields, required-field validation, and the Test Case List.
 - The REST endpoints behind both features: `POST /api/candidate/login` and `/api/candidate/testcases` (create, list, get, delete), with one positive and one negative test each.
 
-**Out of scope**: the wider coverage planned for the intermediate assignment (listed in the test plan, section 8), cross-browser and mobile, performance and load, the internals of the Forgot Password and Admin pages, and the other candidate modules (Playground, Reports, Exam).
+**Out of scope**: the items listed in the test plan, section 8, cross-browser and mobile, performance and load, the internals of the Forgot Password and Admin pages, and the other candidate modules (Playground, Reports, Exam).
 
 ## 2. Test levels
 
@@ -29,7 +29,7 @@ Each rule is verified at the cheapest level that proves it. Required-field rules
 | Wrong credentials are accepted | Critical (security) | UI + API negative tests |
 | A test case is lost or saved incomplete | High: core feature | UI create and validation, API create-list-delete and validation |
 | Invalid input reaches the backend | Medium | Network-level check that no login request is sent |
-| Account enumeration and crashes on malformed requests | Medium (security) | Not covered by the beginner suite; found during exploration and recorded in the test report (DEF-02, DEF-03) |
+| Account enumeration and crashes on malformed requests | Medium (security) | Not covered by the automated suite; found during exploration and recorded in the test report (DEF-02, DEF-03) |
 | Lockout or throttling missing | Medium (security) | Not covered: needs a dedicated account that can safely be locked, and none is available |
 
 ## 4. Approach and design rules
