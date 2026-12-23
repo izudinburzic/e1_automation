@@ -21,6 +21,7 @@ Automated UI and API tests for the **Login** and **New Test Case** features of t
 | [docs/test-cases.md](docs/test-cases.md) | Steps, expected results and status for every case |
 | [docs/test-report.md](docs/test-report.md) | Latest run results, defects and evidence |
 | [docs/prompt-history.md](docs/prompt-history.md) | AI prompts used to build the solution |
+| [docs/prompt-library.md](docs/prompt-library.md) | Reusable prompt templates for future projects |
 
 ## Prerequisites
 
