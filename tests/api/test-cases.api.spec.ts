@@ -1,10 +1,22 @@
 import { test, expect } from '../../src/fixtures';
-import { buildTestCase } from '../../src/data/factories/test-case.factory';
-import { toTestCasePayload, type TestCaseRecord } from '../../src/api/test-cases.client';
+import { buildTestCase, buildTestSteps } from '../../src/data/factories/test-case.factory';
+import { toTestCasePayload, type TestCasePayload, type TestCaseRecord } from '../../src/api/test-cases.client';
+
+interface RequiredFieldCase {
+  field: string;
+  override: Partial<TestCasePayload>;
+  error: Record<string, string>;
+}
+
+const REQUIRED_FIELD_CASES: RequiredFieldCase[] = [
+  { field: 'title', override: { title: '' }, error: { title: 'Title is required' } },
+  { field: 'expected_result', override: { expected_result: '' }, error: { expected_result: 'Expected result is required' } },
+  { field: 'test_steps', override: { test_steps: [] }, error: { test_steps: 'There must be at least one test step' } },
+];
 
 test.describe('Test Cases API', () => {
   test('should create, list, and delete a test case', { tag: ['@smoke', '@critical', '@testcase'] }, async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
-    const testCase = buildTestCase(faker, uniqueKey);
+    const testCase = buildTestCase(faker, uniqueKey, { steps: buildTestSteps(faker, 3), automated: true });
     testCaseCleanup.track(testCase.title);
 
     const created = await test.step('create the test case', async () => {
@@ -16,13 +28,13 @@ test.describe('Test Cases API', () => {
       return record as TestCaseRecord;
     });
 
-    await test.step('list returns it with every field', async () => {
+    await test.step('list returns it with every field and step order preserved', async () => {
       const listed = (await testCasesClient.list()).find((item) => item.id === created.id);
       expect(listed).toMatchObject({
         title: testCase.title,
         description: testCase.description,
         expected_result: testCase.expectedResult,
-        automated: testCase.automated,
+        automated: true,
       });
       expect(listed?.test_steps.map((step) => step.value)).toEqual(testCase.steps);
     });
@@ -34,13 +46,24 @@ test.describe('Test Cases API', () => {
     });
   });
 
-  test('should reject a test case without a title', { tag: ['@regression', '@testcase'] }, async ({ testCasesClient, faker, uniqueKey }) => {
-    const payload = { ...toTestCasePayload(buildTestCase(faker, uniqueKey)), title: '' };
+  for (const { field, override, error } of REQUIRED_FIELD_CASES) {
+    test(`should reject a test case without ${field}`, { tag: ['@regression', '@testcase'] }, async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
+      const payload = { ...toTestCasePayload(buildTestCase(faker, uniqueKey)), ...override };
+      if (payload.title !== '') testCaseCleanup.track(payload.title);
 
-    const response = await testCasesClient.createRaw(payload);
+      const response = await testCasesClient.createRaw(payload);
 
-    expect(response.status()).toBe(400);
-    expect(await response.json()).toEqual({ title: 'Title is required' });
-    expect((await testCasesClient.list()).filter((item) => item.expected_result === payload.expected_result), 'nothing should be saved').toHaveLength(0);
+      expect(response.status()).toBe(400);
+      expect(await response.json()).toEqual(error);
+      expect((await testCasesClient.list()).map((item) => item.title), 'nothing should be saved').not.toContain(payload.title);
+    });
+  }
+
+  test('should reject list and create requests without a token', { tag: ['@regression', '@testcase'] }, async ({ anonymousTestCasesClient, faker, uniqueKey }) => {
+    const listResponse = await anonymousTestCasesClient.listRaw();
+    expect(listResponse.status()).toBe(401);
+
+    const createResponse = await anonymousTestCasesClient.createRaw(toTestCasePayload(buildTestCase(faker, uniqueKey)));
+    expect(createResponse.status()).toBe(401);
   });
 });

@@ -23,3 +23,8 @@ export function buildTestCase(faker: Faker, uniqueKey: string, overrides: Partia
     ...overrides,
   };
 }
+
+/** Builds `count` distinct, ordered step texts. */
+export function buildTestSteps(faker: Faker, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `Step ${index + 1}: ${faker.lorem.sentence()}`);
+}
