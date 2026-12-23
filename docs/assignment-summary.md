@@ -19,7 +19,7 @@ Automated test suite for the **Login** and **New Test Case** features of the QA 
 | Test plan (5–7+ cases) | [docs/test-plan.md](test-plan.md) (8 cases) |
 | Repo with framework and tests (UI + API) | https://github.com/izudinburzic/e1_automation: `src/`, `tests/` |
 | Scripts to run the tests | `package.json` scripts, explained in the [README](../README.md#running-tests) |
-| Published report with run evidence | [Allure report](https://izudinburzic.github.io/e1_automation/) · [Playwright HTML report](https://izudinburzic.github.io/e1_automation/playwright/) · [CI run logs](https://github.com/izudinburzic/e1_automation/actions) |
+| Published report with run evidence | [Allure report](https://izudinburzic.github.io/e1_automation/beginner/) · [Playwright HTML report](https://izudinburzic.github.io/e1_automation/beginner/playwright/) · [CI run logs](https://github.com/izudinburzic/e1_automation/actions) |
 | Test Strategy | [docs/test-strategy.md](test-strategy.md) |
 | Test Plan | [docs/test-plan.md](test-plan.md) |
 | Test Cases (minimum 5) | [docs/test-cases.md](test-cases.md) |

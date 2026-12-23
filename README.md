@@ -8,7 +8,7 @@ Automated UI and API tests for the **Login** and **New Test Case** features of t
 | Browser | Chromium (Desktop Chrome) |
 | Reports | Console, HTML, JUnit, Allure, published to GitHub Pages from CI |
 | Latest results | [docs/test-report.md](docs/test-report.md) |
-| Published report | [Allure](https://izudinburzic.github.io/e1_automation/) · [Playwright HTML](https://izudinburzic.github.io/e1_automation/playwright/) · [CI runs](https://github.com/izudinburzic/e1_automation/actions) |
+| Published report | [Allure](https://izudinburzic.github.io/e1_automation/beginner/) · [Playwright HTML](https://izudinburzic.github.io/e1_automation/beginner/playwright/) · [CI runs](https://github.com/izudinburzic/e1_automation/actions) |
 
 ## Documentation
 
