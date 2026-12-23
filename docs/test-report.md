@@ -7,7 +7,8 @@
 | Run date | 2026-12-23 |
 | Run type | Local, as CI runs it (`npm run test:public`): a screenshot for every test with personal data masked, no traces or videos, and the report text redacted. `npm run report:check` passed |
 | Browser / runner | Chromium (Desktop Chrome profile), Playwright 1.65, Node.js 24, Windows 11, 8 workers |
-| Published report | GitHub Pages link is added after the first CI run on `main` (see [README](../README.md#reports)) |
+| Published report | Allure: https://izudinburzic.github.io/e1_automation/ · Playwright HTML: https://izudinburzic.github.io/e1_automation/playwright/ |
+| CI run | https://github.com/izudinburzic/e1_automation/actions/runs/51452340760 (29 tests: 22 passed, 6 failed, 1 skipped, the same as the local run) |
 
 ## 1. Summary
 

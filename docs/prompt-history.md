@@ -23,7 +23,7 @@ With the rules and the plan in place, the framework could be generated from a si
 | 6 | *npx playwright test --headed* | Ran the suite headed; same results |
 | 7 | *Here is my full assignemt: … Chek what is already done and create a plan for what is left. Insted of amayon Q I will use claude code. Gude me step by step how to comple this assignemt* (plan feedback: *Insted of rules.md it is ok to have claude.md, so we can skip step 1*) | Gap analysis and a 7-step plan. After approval: probed the API and added 10 API tests (2 new defects: DEF-02, DEF-03), an evidence mode, the GitHub Actions workflow with Pages publishing, the strategy / plan / cases / report / prompt-history documents and the README. Ran the full suite: 22 pass, 6 fail (all product defects), 1 skip |
 | 8 | *Can you remove email from public reports, paid account is not an option* | Public-report mode: masked screenshots, no traces or videos, a redaction reporter in front of HTML/JUnit/Allure, and a leak-check script that blocks CI publishing. Verified by scanning a full run and inspecting screenshots |
-| 9 | *Push to `<repo URL>` and publish the report* (planned) | Commit, push, CI run, Pages link added to the report and README |
+| 9 | *push to https://github.com/izudinburzic/e1_automation.git and publish* | Pushed; followed the CI run. Tests ran in CI with the same results as locally, the leak check passed, and the report was deployed to GitHub Pages. Re-scanned the public report for personal data and added the links to the report and README | Commit, push, CI run, Pages link added to the report and README |
 
 ## Summary
 
