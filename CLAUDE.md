@@ -594,10 +594,13 @@ export default defineConfig({
 ## 15. CI Pipelines
 
 - `.github/workflows/e2e.yml` runs on push to `main`, on pull requests and manually: lint, typecheck, then the whole suite on every browser.
-- `.github/workflows/nightly.yml` runs the full regression every night (`cron`) and on `workflow_dispatch`, with inputs for the environment and browsers:
-  1. a `lint` job (lint, format check, typecheck);
-  2. a `test` matrix of browser × shard, each using the `blob` reporter;
-  3. a `report` job that merges the blobs (`npx playwright merge-reports`), builds HTML, JUnit and Allure (with history), runs the leak check, uploads artifacts (14 days) and publishes to GitHub Pages.
+- `.github/workflows/nightly.yml` runs the full regression every night at 02:00 UTC (`cron`) and on `workflow_dispatch`, with inputs for the environment (`dev`, `staging`, `prod`) and the browsers (`all`, `chromium`, `firefox`):
+  1. `static-analysis` runs `npm run check`; `plan` builds the shard matrix from the inputs;
+  2. `test` runs one job per shard: the `api` project once, and each browser in 2 shards. Each shard sets `BLOB_REPORT=1` (blob report, redacted first), its own `RUN_ID` (so its global teardown sweeps only its own data), and uploads its blob and run log;
+  3. `report` merges the blobs with `playwright merge-reports --config=playwright.merge.config.ts` into HTML, JUnit and Allure (with history), adds the run logs and the frozen beginner report, runs the leak check, uploads artifacts (14 days), and publishes the JUnit summary;
+  4. `publish` deploys to GitHub Pages (`main` only).
+- The reporter list lives in `src/reporters/reporters.ts`, so a normal run and a merge produce the same reports.
+- Jobs that need secrets select a GitHub Environment named after `TEST_ENV`; repository secrets are the fallback.
 - Workflows that deploy to Pages share one `concurrency` group, so deploys never overlap.
 - Secrets are only read from GitHub secrets, never echoed, and passed to the step that needs them.
 

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { runReporters } from './src/reporters/reporters';
 import { env } from './src/utils/env';
 import { AUTH_FILE } from './src/utils/paths';
 
@@ -21,20 +22,7 @@ export default defineConfig({
   workers: WORKERS,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: [
-    ['./src/reporters/redaction.reporter.ts'],
-    [env.isCI ? 'github' : 'list'],
-    ['html', { outputFolder: 'reports/html', open: 'never' }],
-    ['junit', { outputFile: 'reports/junit/results.xml' }],
-    [
-      'allure-playwright',
-      {
-        resultsDir: 'reports/allure-results',
-        detail: !env.publicReport,
-        environmentInfo: { environment: env.name, baseURL: env.baseURL, runId: env.runId },
-      },
-    ],
-  ],
+  reporter: runReporters(),
   use: {
     baseURL: env.baseURL,
     testIdAttribute: 'data-testid',

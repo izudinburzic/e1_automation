@@ -8,4 +8,4 @@ export const LOGS_DIR = 'logs';
 export const STATIC_CACHE_DIR = '.cache/static-assets';
 
 /** Generated output removed by `npm run clean` before every run. */
-export const GENERATED_DIRS: readonly string[] = ['reports', 'test-results', 'blob-report', LOGS_DIR, '.cache'];
+export const GENERATED_DIRS: readonly string[] = ['reports', 'test-results', 'blob-report', 'all-blob-reports', LOGS_DIR, '.cache'];

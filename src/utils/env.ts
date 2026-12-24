@@ -127,6 +127,8 @@ export const env = {
   isCI: optional('CI') !== undefined,
   evidence: optional('EVIDENCE') !== undefined,
   publicReport: optional('PUBLIC_REPORT') !== undefined,
+  /** Set by CI shards: write a blob report for merging instead of the final reports. */
+  blobReport: optional('BLOB_REPORT') !== undefined,
   name: environment.name,
   baseURL: optional('BASE_URL') ?? environment.baseURL,
   readOnly: environment.readOnly,
