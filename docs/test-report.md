@@ -10,7 +10,7 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Plan](test-plan.md
 | Run type | Local, as CI runs it (`npm run test:public`): video, masked screenshot and logs for every test, report text redacted, traces off. `npm run report:check` passed |
 | Browsers / runner | Chromium 1254 and Firefox 159 (Playwright 1.65), plus the `api` project; Node.js 24, Windows 11, 4 workers |
 | Published report | Allure: https://izudinburzic.github.io/e1_automation/ · Playwright HTML: https://izudinburzic.github.io/e1_automation/playwright/ · Run logs: https://izudinburzic.github.io/e1_automation/logs/ |
-| CI runs | See section 7 · all runs: https://github.com/izudinburzic/e1_automation/actions |
+| CI runs | Section 7 · all runs: https://github.com/izudinburzic/e1_automation/actions |
 
 ## 1. Summary
 
@@ -192,7 +192,20 @@ Feature tests never log in through the UI. The setup project logs in once throug
 
 ## 7. CI runs
 
-To be filled in from the pull-request run and the first nightly run.
+All runs are on GitHub-hosted Ubuntu runners, with `TEST_ENV=dev`, `EVIDENCE=1` and `PUBLIC_REPORT=1`.
+
+| Run | Trigger | Commit | Tests | Failed | Result |
+|---|---|---|---|---|---|
+| [51589479317](https://github.com/izudinburzic/e1_automation/actions/runs/51589479317) | PR #1 | `799cd28` | 115 | 28 | Static analysis and leak check passed. 26 failures were known defects; 2 were the API timing tests, whose limit was set from local runs only (section 4). The limit was recalibrated |
+| [51590941314](https://github.com/izudinburzic/e1_automation/actions/runs/51590941314) | PR #1 | `3c1b07f` | 115 | 26 | **Only known defects** (API 8, Chromium 9, Firefox 9). Leak check passed. Firefox did not show the DEF-12 stall in this run |
+| [51594246306](https://github.com/izudinburzic/e1_automation/actions/runs/51594246306) | Push to `main` (merge of PR #1) | `0296e7a` | 115 | 26 | **Published to GitHub Pages**: 89 passed, 26 failed (known defects), videos on every browser test, run log at `/logs/`, frozen beginner report at `/beginner/` |
+| [51594493533](https://github.com/izudinburzic/e1_automation/actions/runs/51594493533) | Nightly regression (manual) | `0296e7a` | 5 shards | see note | Static analysis, the shard plan and all 5 shards ran (API, Chromium ×2, Firefox ×2), and blob reports and logs were uploaded. **The merge job stopped**: `playwright merge-reports` exits with 1 when the merged results contain failed tests, even though it builds the reports. Fixed in `nightly.yml`: the step now fails only if the reports are missing. Verified locally |
+
+**What CI confirmed**:
+- **Same results as local runs**: the suite behaves the same on Linux runners as on Windows. The only difference is network distance, which adds about 120 ms per API call.
+- **Leak check**: passed on every run, so the published text and logs contain no account email, password or name.
+- **Firefox stall**: DEF-12 is intermittent, as expected. It appeared locally but not in the CI runs.
+- **Static analysis**: `npm run check` passed on every run.
 
 ## 8. Conclusion and recommendation
 

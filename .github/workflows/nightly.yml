@@ -159,8 +159,13 @@ jobs:
           path: logs
           merge-multiple: true
 
+      # merge-reports exits with 1 when the merged results contain failed tests, even though it built
+      # the reports. The shard jobs already mark the run as failed, so the step fails only if the
+      # reports are missing.
       - name: Merge shards into HTML, JUnit and Allure results
-        run: npx playwright merge-reports --config=playwright.merge.config.ts all-blob-reports
+        run: |
+          npx playwright merge-reports --config=playwright.merge.config.ts all-blob-reports || echo "merge-reports exited with $? because the results contain failed tests"
+          test -f reports/junit/results.xml && test -f reports/html/index.html && test -d reports/allure-results
 
       - name: Configure Pages
         if: github.ref == 'refs/heads/main'
