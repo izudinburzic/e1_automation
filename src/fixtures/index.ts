@@ -1,10 +1,13 @@
-import { expect, mergeTests } from '@playwright/test';
-import { apiTest } from './api.fixture';
-import { networkTest } from './network.fixture';
+import { expect } from '@playwright/test';
 import { pagesTest } from './pages.fixture';
 
-/** Test function with all project fixtures: data, API, page objects, and network observers. */
-export const test = mergeTests(apiTest, pagesTest, networkTest);
+/**
+ * Test function with all project fixtures. The fixtures form one chain:
+ * data (faker, uniqueKey, logger) → API (clients, tokens, seeding, cleanup) → network (monitor,
+ * logging) → pages (page objects, masked screenshots).
+ */
+export const test = pagesTest;
 
 export { expect };
-export type { TestCaseCleanup } from './api.fixture';
+export type { TestCaseCleanup, SeedTestCases } from './api.fixture';
+export type { NetworkMonitor } from './network.fixture';

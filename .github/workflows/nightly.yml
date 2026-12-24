@@ -1,0 +1,252 @@
+name: Nightly regression
+
+# Full regression every night, and on demand for any environment and browser selection.
+# Shards run in parallel and write blob reports; one job merges them into the HTML, JUnit and Allure
+# reports, checks them for personal data, and publishes them to GitHub Pages.
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 02:00 UTC every day
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to test (config/environments/<name>.json)
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+      browsers:
+        description: Browser projects to run (API tests always run)
+        type: choice
+        options: [all, chromium, firefox]
+        default: all
+
+permissions:
+  contents: read
+  checks: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TEST_ENV: ${{ inputs.environment || 'dev' }}
+
+jobs:
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Typecheck, ESLint, Prettier
+        run: npm run check
+
+  plan:
+    name: Plan shards
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        env:
+          BROWSERS: ${{ inputs.browsers || 'all' }}
+        run: |
+          case "$BROWSERS" in
+            chromium) browsers="chromium" ;;
+            firefox) browsers="firefox" ;;
+            *) browsers="chromium firefox" ;;
+          esac
+          include='{"project":"api","shard":1,"shards":1}'
+          for browser in $browsers; do
+            for shard in 1 2; do
+              include="$include,{\"project\":\"$browser\",\"shard\":$shard,\"shards\":2}"
+            done
+          done
+          echo "matrix={\"include\":[$include]}" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: ${{ matrix.project }} (shard ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: [static-analysis, plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment || 'dev' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      REDACT_VALUES: ${{ secrets.REDACT_VALUES }}
+      BASE_URL: ${{ vars.BASE_URL }}
+      # One run id per shard: each shard's global teardown sweeps only the data that shard created.
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.project }}-${{ matrix.shard }}
+      EVIDENCE: '1'
+      PUBLIC_REPORT: '1'
+      BLOB_REPORT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Install ${{ matrix.project }}
+        if: matrix.project != 'api'
+        run: npx playwright install --with-deps ${{ matrix.project }}
+
+      - name: Run tests
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
+
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-${{ matrix.project }}-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 1
+
+      - name: Upload run log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.project }}-${{ matrix.shard }}
+          path: logs
+          retention-days: 14
+
+  report:
+    name: Merge and publish reports
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      REDACT_VALUES: ${{ secrets.REDACT_VALUES }}
+      PUBLIC_REPORT: '1'
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-merge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+
+      - name: Download blob reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Download run logs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: logs-*
+          path: logs
+          merge-multiple: true
+
+      - name: Merge shards into HTML, JUnit and Allure results
+        run: npx playwright merge-reports --config=playwright.merge.config.ts all-blob-reports
+
+      - name: Configure Pages
+        if: github.ref == 'refs/heads/main'
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Restore Allure history from the published report
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p reports/allure-results/history
+          for file in history.json history-trend.json categories-trend.json duration-trend.json retry-trend.json; do
+            curl -sf "${{ steps.pages.outputs.base_url }}/history/$file" -o "reports/allure-results/history/$file" || true
+          done
+
+      - name: Generate Allure report
+        run: |
+          npx allure generate reports/allure-results -o reports/allure-report --clean
+          cp -r reports/html reports/allure-report/playwright
+          mkdir -p reports/allure-report/logs
+          cp logs/*.jsonl reports/allure-report/logs/ || true
+          {
+            echo '<!doctype html><title>Run logs</title><h1>Run logs (JSON lines, one file per shard)</h1><ul>'
+            for file in reports/allure-report/logs/*.jsonl; do
+              name=$(basename "$file")
+              echo "<li><a href=\"$name\">$name</a></li>"
+            done
+            echo '</ul>'
+          } > reports/allure-report/logs/index.html
+
+      - name: Add the frozen beginner report
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git fetch --depth=1 origin report-beginner
+          mkdir -p reports/allure-report/beginner
+          git archive FETCH_HEAD | tar -x -C reports/allure-report/beginner
+
+      - name: Check reports and logs for personal data
+        id: leak-check
+        run: npm run report:check
+
+      - name: Upload reports
+        if: steps.leak-check.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports
+          path: |
+            reports/html
+            reports/junit
+            reports/allure-report
+            logs
+          retention-days: 14
+
+      - name: Publish JUnit summary
+        if: steps.leak-check.outcome == 'success'
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: reports/junit/results.xml
+          check_name: Nightly Playwright results
+          detailed_summary: true
+          include_passed: true
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && steps.leak-check.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports/allure-report
+
+  publish:
+    name: Publish report to GitHub Pages
+    needs: report
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.report.result == 'success' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Link the report in the run summary
+        run: |
+          echo "### Nightly test reports (${TEST_ENV})" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Allure: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Playwright HTML: ${{ steps.deployment.outputs.page_url }}playwright/" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Run logs: ${{ steps.deployment.outputs.page_url }}logs/" >> "$GITHUB_STEP_SUMMARY"

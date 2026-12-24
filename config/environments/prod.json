@@ -1,0 +1,12 @@
+{
+  "name": "prod",
+  "baseURL": "https://qa-sandbox-prod.example.test",
+  "readOnly": true,
+  "perf": {
+    "samples": 5,
+    "apiP95Ms": 1000,
+    "slowRequestMs": 3000,
+    "largeResponseBytes": 1048576,
+    "dataWaitMs": 40000
+  }
+}

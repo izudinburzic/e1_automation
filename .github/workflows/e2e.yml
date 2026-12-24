@@ -1,5 +1,8 @@
 name: E2E tests
 
+# Runs the whole suite (API project, Chromium and Firefox) on every push to main, pull request and on
+# demand. On main it publishes the reports to GitHub Pages. The nightly regression is in nightly.yml.
+
 on:
   push:
     branches: [main]
@@ -17,6 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  TEST_ENV: dev
   TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
   TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
   REDACT_VALUES: ${{ secrets.REDACT_VALUES }}
@@ -25,7 +29,7 @@ jobs:
   test:
     name: Run Playwright tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -42,17 +46,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Static analysis (typecheck, ESLint, Prettier)
+        run: npm run check
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Install Chromium and Firefox
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Run Playwright tests
         run: npx playwright test
         env:
-          BASE_URL: ${{ vars.BASE_URL || 'https://qa-sandbox.ni.htec.rs' }}
-          RUN_ID: ${{ github.run_id }}
+          BASE_URL: ${{ vars.BASE_URL }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           EVIDENCE: '1'
           PUBLIC_REPORT: '1'
 
@@ -74,6 +78,16 @@ jobs:
         run: |
           npx allure generate reports/allure-results -o reports/allure-report --clean
           cp -r reports/html reports/allure-report/playwright
+          mkdir -p reports/allure-report/logs
+          cp logs/*.jsonl reports/allure-report/logs/ || true
+          {
+            echo '<!doctype html><title>Run logs</title><h1>Run logs (JSON lines)</h1><ul>'
+            for file in reports/allure-report/logs/*.jsonl; do
+              name=$(basename "$file")
+              echo "<li><a href=\"$name\">$name</a></li>"
+            done
+            echo '</ul>'
+          } > reports/allure-report/logs/index.html
 
       - name: Add the frozen beginner report
         if: always() && github.ref == 'refs/heads/main'
@@ -82,7 +96,7 @@ jobs:
           mkdir -p reports/allure-report/beginner
           git archive FETCH_HEAD | tar -x -C reports/allure-report/beginner
 
-      - name: Check reports for personal data
+      - name: Check reports and logs for personal data
         id: leak-check
         if: always()
         run: npm run report:check
@@ -97,6 +111,7 @@ jobs:
             reports/junit
             reports/allure-report
             test-results
+            logs
           retention-days: 14
 
       - name: Publish JUnit summary
@@ -119,6 +134,9 @@ jobs:
     needs: test
     if: always() && github.ref == 'refs/heads/main' && needs.test.result != 'cancelled'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -132,3 +150,4 @@ jobs:
           echo "### Test reports" >> "$GITHUB_STEP_SUMMARY"
           echo "- Allure: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Playwright HTML: ${{ steps.deployment.outputs.page_url }}playwright/" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Run logs: ${{ steps.deployment.outputs.page_url }}logs/" >> "$GITHUB_STEP_SUMMARY"

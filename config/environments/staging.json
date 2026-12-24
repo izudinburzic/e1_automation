@@ -1,0 +1,12 @@
+{
+  "name": "staging",
+  "baseURL": "https://qa-sandbox-staging.example.test",
+  "readOnly": false,
+  "perf": {
+    "samples": 20,
+    "apiP95Ms": 1000,
+    "slowRequestMs": 3000,
+    "largeResponseBytes": 1048576,
+    "dataWaitMs": 40000
+  }
+}

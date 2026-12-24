@@ -37,12 +37,18 @@ export default class RedactionReporter implements Reporter {
   /** Redacts errors, console output and text attachments of a finished test. */
   onTestEnd(_test: TestCase, result: TestResult): void {
     if (this.values.length === 0) return;
-    result.errors.forEach((error) => this.redactError(error));
+    result.errors.forEach((error) => {
+      this.redactError(error);
+    });
     if (result.error) this.redactError(result.error);
     this.redactOutput(result.stdout);
     this.redactOutput(result.stderr);
-    result.attachments.forEach((attachment) => this.redactAttachment(attachment));
-    result.steps.forEach((step) => this.redactStepTree(step));
+    result.attachments.forEach((attachment) => {
+      this.redactAttachment(attachment);
+    });
+    result.steps.forEach((step) => {
+      this.redactStepTree(step);
+    });
   }
 
   /** Reporter output is not printed by this reporter. */
@@ -62,7 +68,9 @@ export default class RedactionReporter implements Reporter {
 
   private redactStepTree(step: TestStep): void {
     this.redactStep(step);
-    step.steps.forEach((child) => this.redactStepTree(child));
+    step.steps.forEach((child) => {
+      this.redactStepTree(child);
+    });
   }
 
   private redactError(error: TestError): void {

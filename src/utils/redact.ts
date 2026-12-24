@@ -23,3 +23,28 @@ export function containsSensitive(text: string, values: readonly string[]): bool
   const pattern = sensitivePattern(values);
   return pattern ? new RegExp(pattern.source, 'i').test(text) : false;
 }
+
+/** Object keys whose values are secrets in API bodies and headers. */
+const SECRET_KEY = /^(authorization|password|token|refreshToken|hash)$/i;
+
+/** A JSON Web Token anywhere in a string. */
+const JWT_PATTERN = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
+
+/**
+ * Returns a deep copy of a JSON-like value with secrets removed: values of secret keys (tokens,
+ * passwords, the Authorization header) become `[redacted]`, JWTs inside strings are replaced, and
+ * the sensitive values (account email, password, REDACT_VALUES) are redacted from every string.
+ */
+export function redactSecrets(value: unknown, sensitive: readonly string[]): unknown {
+  if (typeof value === 'string') return redact(value.replace(JWT_PATTERN, REDACTED), sensitive);
+  if (Array.isArray(value)) return value.map((item) => redactSecrets(item, sensitive));
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        SECRET_KEY.test(key) && item !== undefined && item !== null ? REDACTED : redactSecrets(item, sensitive),
+      ]),
+    );
+  }
+  return value;
+}
