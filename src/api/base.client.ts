@@ -57,7 +57,13 @@ export abstract class BaseClient {
       response = await this.request.fetch(path, { method, headers, data: options.data, timeout: options.timeout });
     } catch (cause) {
       const durationMs = Math.round(performance.now() - start);
-      this.logger.error('api', `${method} ${path} got no response`, { method, path, durationMs, requestBody: limitBody(options.data), error: String(cause) });
+      this.logger.error('api', `${method} ${path} got no response`, {
+        method,
+        path,
+        durationMs,
+        requestBody: limitBody(options.data),
+        error: String(cause),
+      });
       throw new Error(`${method} ${path} got no response within ${durationMs} ms`, { cause });
     }
     const durationMs = Math.round(performance.now() - start);

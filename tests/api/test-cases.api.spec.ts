@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures';
+import { defined } from '../../src/utils/defined';
 import { bearer } from '../../src/api/base.client';
 import { buildTestCase, buildTestSteps, textOfLength } from '../../src/data/factories/test-case.factory';
 import limits from '../../src/data/static/test-case-limits.json';
@@ -23,8 +24,16 @@ const VALIDATION_CASES: ValidationCase[] = [
   { name: 'an empty expected result', change: () => ({ expected_result: '' }), error: { expected_result: 'Expected result is required' } },
   { name: 'no test steps', change: () => ({ test_steps: [] }), error: { test_steps: 'There must be at least one test step' } },
   { name: 'a whitespace-only title', change: () => ({ title: '   ' }), error: { title: 'Title is required' } },
-  { name: 'a whitespace-only expected result', change: () => ({ expected_result: '   ' }), error: { expected_result: 'Expected result is required' } },
-  { name: 'only whitespace-only steps', change: () => ({ test_steps: [{ id: 1, value: '   ' }] }), error: { test_steps: 'There must be at least one test step' } },
+  {
+    name: 'a whitespace-only expected result',
+    change: () => ({ expected_result: '   ' }),
+    error: { expected_result: 'Expected result is required' },
+  },
+  {
+    name: 'only whitespace-only steps',
+    change: () => ({ test_steps: [{ id: 1, value: '   ' }] }),
+    error: { test_steps: 'There must be at least one test step' },
+  },
   {
     name: `a title of ${limits.title + 1} characters`,
     change: (payload) => ({ title: textOfLength(`${payload.title} `, limits.title + 1) }),
@@ -79,126 +88,163 @@ function invalidAuthorization(variant: (typeof INVALID_AUTHORIZATIONS)[number], 
 }
 
 test.describe('Test Cases API', () => {
-  test('should create, list, get, and delete a test case', { tag: ['@smoke', '@critical', '@testcase'] }, async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
-    const testCase = buildTestCase(faker, uniqueKey, { steps: buildTestSteps(faker, 3), automated: true });
-    testCaseCleanup.track(testCase.title);
+  test(
+    'should create, list, get, and delete a test case',
+    { tag: ['@smoke', '@critical', '@testcase'] },
+    async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
+      const testCase = buildTestCase(faker, uniqueKey, { steps: buildTestSteps(faker, 3), automated: true });
+      testCaseCleanup.track(testCase.title);
 
-    const created = await test.step('create the test case', async () => {
-      const response = await testCasesClient.createRaw(toTestCasePayload(testCase));
-      expect(response.status()).toBe(200);
-      const records = (await response.json()) as TestCaseRecord[];
-      const record = records.find((item) => item.title === testCase.title);
-      expect(record, 'create response should include the new test case').toBeDefined();
-      return record as TestCaseRecord;
-    });
+      const created = await test.step('create the test case', async () => {
+        const response = await testCasesClient.createRaw(toTestCasePayload(testCase));
+        expect(response.status()).toBe(200);
+        const records = (await response.json()) as TestCaseRecord[];
+        const record = records.find((item) => item.title === testCase.title);
+        expect(record, 'create response should include the new test case').toBeDefined();
+        return record as TestCaseRecord;
+      });
 
-    await test.step('list and get return every field with step order preserved', async () => {
-      const listed = (await testCasesClient.list()).find((item) => item.id === created.id);
-      expect(listed && toTestCase(listed)).toEqual(testCase);
-      expect(toTestCase(await testCasesClient.get(created.id))).toEqual(testCase);
-    });
+      await test.step('list and get return every field with step order preserved', async () => {
+        const listed = (await testCasesClient.list()).find((item) => item.id === created.id);
+        expect(listed && toTestCase(listed)).toEqual(testCase);
+        expect(toTestCase(await testCasesClient.get(created.id))).toEqual(testCase);
+      });
 
-    await test.step('delete removes it', async () => {
-      const response = await testCasesClient.deleteRaw(created.id);
-      expect(response.status()).toBe(200);
-      expect(await response.json()).toEqual({ success: 'Test case successfully removed' });
-      expect((await testCasesClient.getRaw(created.id)).status()).toBe(404);
-    });
-  });
+      await test.step('delete removes it', async () => {
+        const response = await testCasesClient.deleteRaw(created.id);
+        expect(response.status()).toBe(200);
+        expect(await response.json()).toEqual({ success: 'Test case successfully removed' });
+        expect((await testCasesClient.getRaw(created.id)).status()).toBe(404);
+      });
+    },
+  );
 
   test.describe('Field validation', () => {
     for (const { name, change, error } of VALIDATION_CASES) {
-      test(`should reject a test case with ${name}`, { tag: ['@regression', '@testcase'] }, async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
-        const valid = toTestCasePayload(buildTestCase(faker, uniqueKey));
-        const payload = { ...valid, ...change(valid) };
-        testCaseCleanup.track(payload.title);
-        testCaseCleanup.track(valid.title);
+      test(
+        `should reject a test case with ${name}`,
+        { tag: ['@regression', '@testcase'] },
+        async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
+          const valid = toTestCasePayload(buildTestCase(faker, uniqueKey));
+          const payload = { ...valid, ...change(valid) };
+          testCaseCleanup.track(payload.title);
+          testCaseCleanup.track(valid.title);
 
-        const response = await testCasesClient.createRaw(payload);
+          const response = await testCasesClient.createRaw(payload);
 
-        expect(response.status()).toBe(400);
-        expect(await response.json()).toEqual(error);
-        const saved = (await testCasesClient.list()).filter((item) => item.title === payload.title || item.expected_result === payload.expected_result);
-        expect(saved, 'nothing should be saved').toHaveLength(0);
-      });
+          expect(response.status()).toBe(400);
+          expect(await response.json()).toEqual(error);
+          const saved = (await testCasesClient.list()).filter(
+            (item) => item.title === payload.title || item.expected_result === payload.expected_result,
+          );
+          expect(saved, 'nothing should be saved').toHaveLength(0);
+        },
+      );
     }
 
-    test(`should accept a title of exactly ${limits.title} characters`, { tag: ['@regression', '@testcase'] }, async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
-      const base = buildTestCase(faker, uniqueKey);
-      const testCase = { ...base, title: textOfLength(`${base.title} `, limits.title) };
-      testCaseCleanup.track(testCase.title);
+    test(
+      `should accept a title of exactly ${limits.title} characters`,
+      { tag: ['@regression', '@testcase'] },
+      async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
+        const base = buildTestCase(faker, uniqueKey);
+        const testCase = { ...base, title: textOfLength(`${base.title} `, limits.title) };
+        testCaseCleanup.track(testCase.title);
 
-      const response = await testCasesClient.createRaw(toTestCasePayload(testCase));
+        const response = await testCasesClient.createRaw(toTestCasePayload(testCase));
 
-      expect(response.status()).toBe(200);
-      expect((await testCasesClient.list()).map((item) => item.title)).toContain(testCase.title);
-    });
+        expect(response.status()).toBe(200);
+        expect((await testCasesClient.list()).map((item) => item.title)).toContain(testCase.title);
+      },
+    );
   });
 
   test.describe('Authentication', () => {
     for (const variant of INVALID_AUTHORIZATIONS) {
-      test(`should reject list and create requests with ${variant}`, { tag: ['@critical', '@testcase'] }, async ({ authTokens, testCasesClientWith, testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
-        const client = testCasesClientWith(invalidAuthorization(variant, authTokens));
-        const testCase = buildTestCase(faker, uniqueKey);
-        testCaseCleanup.track(testCase.title);
+      test(
+        `should reject list and create requests with ${variant}`,
+        { tag: ['@critical', '@testcase'] },
+        async ({ authTokens, testCasesClientWith, testCasesClient, testCaseCleanup, faker, uniqueKey }) => {
+          const client = testCasesClientWith(invalidAuthorization(variant, authTokens));
+          const testCase = buildTestCase(faker, uniqueKey);
+          testCaseCleanup.track(testCase.title);
 
-        expect((await client.listRaw()).status(), 'list').toBe(401);
-        expect((await client.createRaw(toTestCasePayload(testCase))).status(), 'create').toBe(401);
-        expect((await testCasesClient.list()).map((item) => item.title), 'nothing should be saved').not.toContain(testCase.title);
-      });
+          expect((await client.listRaw()).status(), 'list').toBe(401);
+          expect((await client.createRaw(toTestCasePayload(testCase))).status(), 'create').toBe(401);
+          expect(
+            (await testCasesClient.list()).map((item) => item.title),
+            'nothing should be saved',
+          ).not.toContain(testCase.title);
+        },
+      );
     }
   });
 
   test.describe('Update', () => {
-    test('should save the changes sent in the body the app uses', { tag: ['@regression', '@testcase'] }, async ({ seedTestCases, testCasesClient, faker, uniqueKey }) => {
-      const [record] = await seedTestCases([buildTestCase(faker, uniqueKey, { steps: buildTestSteps(faker, 2) })]);
-      if (!record) throw new Error('Seeding returned no record.');
-      const changes = { title: buildTestCase(faker, uniqueKey).title, automated: !record.automated, steps: buildTestSteps(faker, 2) };
+    test(
+      'should save the changes sent in the body the app uses',
+      { tag: ['@regression', '@testcase'] },
+      async ({ seedTestCases, testCasesClient, faker, uniqueKey }) => {
+        const [seeded] = await seedTestCases([buildTestCase(faker, uniqueKey, { steps: buildTestSteps(faker, 2) })]);
+        const record = defined(seeded, 'the seeded test case');
+        const changes = { title: buildTestCase(faker, uniqueKey).title, automated: !record.automated, steps: buildTestSteps(faker, 2) };
 
-      const updated = await testCasesClient.update(record, changes);
+        const updated = await testCasesClient.update(record, changes);
 
-      expect(toTestCase(updated)).toMatchObject(changes);
-      expect(updated.description, 'unchanged fields should be kept').toBe(record.description);
-    });
+        expect(toTestCase(updated)).toMatchObject(changes);
+        expect(updated.description, 'unchanged fields should be kept').toBe(record.description);
+      },
+    );
 
-    test('should answer promptly when steps are sent with new ids', { tag: ['@regression', '@testcase'] }, async ({ seedTestCases, testCasesClient, faker, uniqueKey }) => {
-      const testCase = buildTestCase(faker, uniqueKey);
-      const [record] = await seedTestCases([testCase]);
-      if (!record) throw new Error('Seeding returned no record.');
-      const payload = toTestCasePayload({ ...testCase, title: buildTestCase(faker, uniqueKey).title });
+    test(
+      'should answer promptly when steps are sent with new ids',
+      { tag: ['@regression', '@testcase'] },
+      async ({ seedTestCases, testCasesClient, faker, uniqueKey }) => {
+        const testCase = buildTestCase(faker, uniqueKey);
+        const [seeded] = await seedTestCases([testCase]);
+        const record = defined(seeded, 'the seeded test case');
+        const payload = toTestCasePayload({ ...testCase, title: buildTestCase(faker, uniqueKey).title });
 
-      const response = await testCasesClient.updateRaw(record.id, payload, { timeout: PROMPT_RESPONSE_MS });
+        const response = await testCasesClient.updateRaw(record.id, payload, { timeout: PROMPT_RESPONSE_MS });
 
-      expect(response.status(), 'the update should succeed or be rejected, not fail in the gateway').toBeLessThan(500);
-    });
+        expect(response.status(), 'the update should succeed or be rejected, not fail in the gateway').toBeLessThan(500);
+      },
+    );
   });
 
   test.describe('Unknown and invalid ids', () => {
-    test('should return 404 for an id that does not exist', { tag: ['@regression', '@testcase'] }, async ({ testCasesClient, faker, uniqueKey }) => {
-      const payload = toTestCasePayload(buildTestCase(faker, uniqueKey));
+    test(
+      'should return 404 for an id that does not exist',
+      { tag: ['@regression', '@testcase'] },
+      async ({ testCasesClient, faker, uniqueKey }) => {
+        const payload = toTestCasePayload(buildTestCase(faker, uniqueKey));
 
-      const get = await testCasesClient.getRaw(UNKNOWN_ID);
-      expect(get.status()).toBe(404);
-      expect(await get.json()).toEqual({ error: 'Test case not found' });
+        const get = await testCasesClient.getRaw(UNKNOWN_ID);
+        expect(get.status()).toBe(404);
+        expect(await get.json()).toEqual({ error: 'Test case not found' });
 
-      for (const response of [await testCasesClient.updateRaw(UNKNOWN_ID, payload), await testCasesClient.deleteRaw(UNKNOWN_ID)]) {
+        for (const response of [await testCasesClient.updateRaw(UNKNOWN_ID, payload), await testCasesClient.deleteRaw(UNKNOWN_ID)]) {
+          expect(response.status()).toBe(404);
+          expect(await response.json()).toEqual({ error: 'Test case does not exist' });
+        }
+      },
+    );
+
+    test(
+      "should not return another candidate's test case",
+      { tag: ['@regression', '@testcase'] },
+      async ({ seedTestCases, testCasesClient, faker, uniqueKey }) => {
+        const [seeded] = await seedTestCases([buildTestCase(faker, uniqueKey)]);
+        const record = defined(seeded, 'the seeded test case');
+        const ownIds = new Set((await testCasesClient.list()).map((item) => item.id));
+        const foreignId = Array.from({ length: 200 }, (_, offset) => record.id - 1 - offset).find((id) => id > 0 && !ownIds.has(id));
+        expect(foreignId, "an id outside the candidate's own list should exist").toBeDefined();
+
+        const response = await testCasesClient.getRaw(foreignId ?? UNKNOWN_ID);
+
         expect(response.status()).toBe(404);
-        expect(await response.json()).toEqual({ error: 'Test case does not exist' });
-      }
-    });
-
-    test("should not return another candidate's test case", { tag: ['@regression', '@testcase'] }, async ({ seedTestCases, testCasesClient, faker, uniqueKey }) => {
-      const [record] = await seedTestCases([buildTestCase(faker, uniqueKey)]);
-      if (!record) throw new Error('Seeding returned no record.');
-      const ownIds = new Set((await testCasesClient.list()).map((item) => item.id));
-      const foreignId = Array.from({ length: 200 }, (_, offset) => record.id - 1 - offset).find((id) => id > 0 && !ownIds.has(id));
-      expect(foreignId, 'an id outside the candidate\'s own list should exist').toBeDefined();
-
-      const response = await testCasesClient.getRaw(foreignId ?? UNKNOWN_ID);
-
-      expect(response.status()).toBe(404);
-      expect(await response.json()).toEqual({ error: 'Test case not found' });
-    });
+        expect(await response.json()).toEqual({ error: 'Test case not found' });
+      },
+    );
 
     for (const id of ['abc', '1.5']) {
       test(`should reject the non-numeric id "${id}" promptly`, { tag: ['@regression', '@testcase'] }, async ({ testCasesClient }) => {
@@ -209,35 +255,43 @@ test.describe('Test Cases API', () => {
     }
   });
 
-  test('should keep create, list, get and delete response times within the limit', { tag: ['@regression', '@performance'] }, async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }, testInfo) => {
-    const durations: Record<string, number[]> = { create: [], list: [], get: [], delete: [] };
-    for (let sample = 0; sample < env.perf.samples; sample++) {
-      const testCase = buildTestCase(faker, `${uniqueKey}-perf${sample}`);
-      testCaseCleanup.track(testCase.title);
+  test(
+    'should keep create, list, get and delete response times within the limit',
+    { tag: ['@regression', '@performance'] },
+    async ({ testCasesClient, testCaseCleanup, faker, uniqueKey }, testInfo) => {
+      const durations: Record<string, number[]> = { create: [], list: [], get: [], delete: [] };
+      for (let sample = 0; sample < env.perf.samples; sample++) {
+        const testCase = buildTestCase(faker, `${uniqueKey}-perf${sample}`);
+        testCaseCleanup.track(testCase.title);
 
-      const created = await measure(() => testCasesClient.createRaw(toTestCasePayload(testCase)));
-      expect(created.result.status(), `create ${sample + 1}`).toBe(200);
-      durations.create?.push(created.ms);
-      const record = ((await created.result.json()) as TestCaseRecord[]).find((item) => item.title === testCase.title);
-      if (!record) throw new Error(`Created test case "${testCase.title}" is missing from the create response.`);
+        const created = await measure(() => testCasesClient.createRaw(toTestCasePayload(testCase)));
+        expect(created.result.status(), `create ${sample + 1}`).toBe(200);
+        durations.create?.push(created.ms);
+        const record = defined(
+          ((await created.result.json()) as TestCaseRecord[]).find((item) => item.title === testCase.title),
+          `"${testCase.title}" in the create response`,
+        );
 
-      const listed = await measure(() => testCasesClient.listRaw());
-      expect(listed.result.status(), `list ${sample + 1}`).toBe(200);
-      durations.list?.push(listed.ms);
+        const listed = await measure(() => testCasesClient.listRaw());
+        expect(listed.result.status(), `list ${sample + 1}`).toBe(200);
+        durations.list?.push(listed.ms);
 
-      const fetched = await measure(() => testCasesClient.getRaw(record.id));
-      expect(fetched.result.status(), `get ${sample + 1}`).toBe(200);
-      durations.get?.push(fetched.ms);
+        const fetched = await measure(() => testCasesClient.getRaw(record.id));
+        expect(fetched.result.status(), `get ${sample + 1}`).toBe(200);
+        durations.get?.push(fetched.ms);
 
-      const deleted = await measure(() => testCasesClient.deleteRaw(record.id));
-      expect(deleted.result.status(), `delete ${sample + 1}`).toBe(200);
-      durations.delete?.push(deleted.ms);
-    }
+        const deleted = await measure(() => testCasesClient.deleteRaw(record.id));
+        expect(deleted.result.status(), `delete ${sample + 1}`).toBe(200);
+        durations.delete?.push(deleted.ms);
+      }
 
-    const stats: Record<string, DurationStats> = Object.fromEntries(Object.entries(durations).map(([name, values]) => [name, summarize(values)]));
-    await testInfo.attach('api-metrics', { body: formatStats(stats), contentType: 'text/markdown' });
-    for (const [name, summary] of Object.entries(stats)) {
-      expect.soft(summary.p95, `${name} p95 (${JSON.stringify(summary)})`).toBeLessThan(env.perf.apiP95Ms);
-    }
-  });
+      const stats: Record<string, DurationStats> = Object.fromEntries(
+        Object.entries(durations).map(([name, values]) => [name, summarize(values)]),
+      );
+      await testInfo.attach('api-metrics', { body: formatStats(stats), contentType: 'text/markdown' });
+      for (const [name, summary] of Object.entries(stats)) {
+        expect.soft(summary.p95, `${name} p95 (${JSON.stringify(summary)})`).toBeLessThan(env.perf.apiP95Ms);
+      }
+    },
+  );
 });

@@ -89,9 +89,11 @@ function loadEnvironmentConfig(name: string): EnvironmentConfig {
     perf !== undefined &&
     [perf.samples, perf.apiP95Ms, perf.slowRequestMs, perf.largeResponseBytes, perf.dataWaitMs].every(isPositive);
   if (!valid) {
-    throw new Error(`${file} must define baseURL, readOnly and positive perf.samples, apiP95Ms, slowRequestMs, largeResponseBytes, dataWaitMs.`);
+    throw new Error(
+      `${file} must define baseURL, readOnly and positive perf.samples, apiP95Ms, slowRequestMs, largeResponseBytes, dataWaitMs.`,
+    );
   }
-  return { name, baseURL: parsed.baseURL as string, readOnly: parsed.readOnly as boolean, perf: perf as PerfThresholds };
+  return { name, baseURL: parsed.baseURL as string, readOnly: parsed.readOnly as boolean, perf: perf };
 }
 
 /** Formats a time as `YYYYMMDDHHmm` (UTC), the run stamp used in test data prefixes. */

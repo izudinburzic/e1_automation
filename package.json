@@ -22,6 +22,11 @@
     "test:headed": "playwright test --headed --workers=1 --project=chromium",
     "test:ui": "playwright test --ui",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check",
     "report": "playwright show-report reports/html",
     "allure:generate": "allure generate reports/allure-results -o reports/allure-report --clean",
     "allure": "npm run allure:generate && allure open reports/allure-report",
@@ -29,6 +34,8 @@
     "report:check": "tsx scripts/check-report-leaks.ts reports test-results logs"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@eslint/js": "^10.0.1",
     "@faker-js/faker": "^10.6.0",
     "@playwright/mcp": "^0.0.84",
     "@playwright/test": "^1.65.0",
@@ -37,7 +44,13 @@
     "allure-playwright": "^3.14.0",
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.9",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

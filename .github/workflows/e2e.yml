@@ -45,8 +45,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Static analysis (typecheck, ESLint, Prettier)
+        run: npm run check
 
       - name: Run Playwright tests
         run: npx playwright test

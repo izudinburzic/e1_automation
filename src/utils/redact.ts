@@ -40,7 +40,10 @@ export function redactSecrets(value: unknown, sensitive: readonly string[]): unk
   if (Array.isArray(value)) return value.map((item) => redactSecrets(item, sensitive));
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, SECRET_KEY.test(key) && item !== undefined && item !== null ? REDACTED : redactSecrets(item, sensitive)]),
+      Object.entries(value).map(([key, item]) => [
+        key,
+        SECRET_KEY.test(key) && item !== undefined && item !== null ? REDACTED : redactSecrets(item, sensitive),
+      ]),
     );
   }
   return value;

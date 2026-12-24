@@ -41,7 +41,13 @@ export function decodeJwt(token: string): DecodedJwt {
 export function sandboxClaims(token: string): SandboxClaims {
   const { payload } = decodeJwt(token);
   const { id, email, type, iat, exp } = payload;
-  if (typeof id !== 'number' || typeof email !== 'string' || typeof type !== 'number' || typeof iat !== 'number' || typeof exp !== 'number') {
+  if (
+    typeof id !== 'number' ||
+    typeof email !== 'string' ||
+    typeof type !== 'number' ||
+    typeof iat !== 'number' ||
+    typeof exp !== 'number'
+  ) {
     throw new Error(`Access token is missing sandbox claims; it has: ${Object.keys(payload).join(', ')}.`);
   }
   return { id, email, type, iat, exp };

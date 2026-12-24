@@ -583,7 +583,10 @@ export default defineConfig({
   - no `process.env` outside `src/utils/env.ts`;
   - no `test.only`, no `console.log`, no `any`, and no `@ts-ignore`;
   - in `src/pages/**`: no `expect`.
-- `npm run lint` and `npm run format:check` must pass before a commit. CI runs both before any test.
+- `npm run check` (typecheck, `npm run lint`, `npm run format:check`) must pass before a commit. CI runs it before any test. `npm run lint:fix` and `npm run format` fix what can be fixed automatically.
+- Prettier formats code and config, not Markdown: documentation tables are written by hand. `.gitattributes` keeps LF line endings on every platform.
+- TypeScript is pinned to 6.0: `typescript-eslint` needs the TypeScript compiler API, which TypeScript 7 (the native compiler) does not ship. Upgrade when `typescript-eslint` supports it.
+- A lookup a test cannot continue without (a seeded record, a stored token) goes through `defined(value, description)` from `src/utils/defined.ts`, so specs need no `if` guards (`playwright/no-conditional-in-test`).
 - A lint rule is disabled only on one line with `// eslint-disable-next-line <rule> -- <reason>`, never for a whole file.
 
 ---

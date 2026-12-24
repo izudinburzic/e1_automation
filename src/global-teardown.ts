@@ -26,7 +26,9 @@ export default async function globalTeardown(): Promise<void> {
     }
     logger.warn('run', event, { removed: removed.map((record) => record.title), failures });
     if (env.isCI) {
-      throw new Error(`${event} (removed ${removed.length}, could not remove ${failures.length}); a fixture is not cleaning up. See logs/run-${env.runId}.jsonl.`);
+      throw new Error(
+        `${event} (removed ${removed.length}, could not remove ${failures.length}); a fixture is not cleaning up. See logs/run-${env.runId}.jsonl.`,
+      );
     }
   } finally {
     await context.dispose();

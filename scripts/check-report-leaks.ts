@@ -4,7 +4,21 @@ import { inflateRawSync } from 'node:zlib';
 import { env } from '../src/utils/env';
 import { containsSensitive } from '../src/utils/redact';
 
-const TEXT_EXTENSIONS = new Set(['.json', '.jsonl', '.txt', '.md', '.xml', '.html', '.htm', '.js', '.csv', '.log', '.trace', '.network', '.stacks']);
+const TEXT_EXTENSIONS = new Set([
+  '.json',
+  '.jsonl',
+  '.txt',
+  '.md',
+  '.xml',
+  '.html',
+  '.htm',
+  '.js',
+  '.csv',
+  '.log',
+  '.trace',
+  '.network',
+  '.stacks',
+]);
 const EMBEDDED_ZIP = /data:application\/zip;base64,([A-Za-z0-9+/=]+)/g;
 
 /** Yields every file under a directory. */
@@ -80,7 +94,9 @@ if (values.length === 0) {
 const leaks = findLeaks(dirs, values);
 if (leaks.length > 0) {
   console.error(`Sensitive values found in ${leaks.length} report file(s); the report must not be published:`);
-  leaks.forEach((leak) => console.error(`  ${leak}`));
+  leaks.forEach((leak) => {
+    console.error(`  ${leak}`);
+  });
   process.exit(1);
 }
 console.log(`No sensitive values found in: ${dirs.join(', ')}`);

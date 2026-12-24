@@ -34,12 +34,19 @@ export class NetworkMonitor {
       this.loadOf.set(request, this.pageLoad);
       this.sentPaths.push(new URL(request.url()).pathname);
     });
-    this.page.on('requestfinished', (request) => this.track(this.recordFinished(request)));
-    this.page.on('requestfailed', (request) => this.recordFailed(request));
-    this.page.on('console', (message) => {
-      if (message.type() === 'error') this.logger.error('browser', 'console error', { text: message.text(), location: message.location().url });
+    this.page.on('requestfinished', (request) => {
+      this.track(this.recordFinished(request));
     });
-    this.page.on('pageerror', (error) => this.logger.error('browser', 'uncaught page error', { message: error.message }));
+    this.page.on('requestfailed', (request) => {
+      this.recordFailed(request);
+    });
+    this.page.on('console', (message) => {
+      if (message.type() === 'error')
+        this.logger.error('browser', 'console error', { text: message.text(), location: message.location().url });
+    });
+    this.page.on('pageerror', (error) => {
+      this.logger.error('browser', 'uncaught page error', { message: error.message });
+    });
   }
 
   /** Number of requests sent to the path so far, finished or not. */
@@ -203,12 +210,18 @@ export async function prepareContext(
     if (request.method() !== 'GET' || !CACHEABLE_TYPES.has(request.resourceType())) return route.fallback();
     const cached = options.cache.get(request.url());
     try {
-      if (cached) return await route.fulfill(cached);
+      if (cached) {
+        await route.fulfill(cached);
+        return;
+      }
       const response = await route.fetch();
-      const headers = Object.fromEntries(Object.entries(response.headers()).filter(([name]) => !['content-encoding', 'content-length'].includes(name)));
+      const headers = Object.fromEntries(
+        Object.entries(response.headers()).filter(([name]) => !['content-encoding', 'content-length'].includes(name)),
+      );
       const entry = { status: response.status(), headers, body: await response.body() };
       if (response.ok()) options.cache.set(request.url(), entry);
-      return await route.fulfill(entry);
+      await route.fulfill(entry);
+      return;
     } catch (cause) {
       if (/disposed|closed|Target page, context or browser/i.test(String(cause))) return undefined;
       return route.continue().catch(() => undefined);

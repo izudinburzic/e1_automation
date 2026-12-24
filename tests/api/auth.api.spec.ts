@@ -25,23 +25,31 @@ test.describe('Login API', () => {
     });
   });
 
-  test('should reject a wrong password with a generic error', { tag: ['@regression', '@auth'] }, async ({ authClient, testUser, faker }) => {
-    const response = await authClient.loginRaw({ email: testUser.email, password: faker.internet.password({ length: 16 }) });
+  test(
+    'should reject a wrong password with a generic error',
+    { tag: ['@regression', '@auth'] },
+    async ({ authClient, testUser, faker }) => {
+      const response = await authClient.loginRaw({ email: testUser.email, password: faker.internet.password({ length: 16 }) });
 
-    expect(response.ok(), 'login must fail').toBe(false);
-    expect(response.status()).toBe(400);
-    const body = (await response.json()) as Record<string, unknown>;
-    expect(body).not.toHaveProperty('token');
-    expect(body.email).toMatch(GENERIC_LOGIN_ERROR);
-  });
+      expect(response.ok(), 'login must fail').toBe(false);
+      expect(response.status()).toBe(400);
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(body).not.toHaveProperty('token');
+      expect(body.email).toMatch(GENERIC_LOGIN_ERROR);
+    },
+  );
 
-  test('should return the same generic error for an unregistered email', { tag: ['@regression', '@auth'] }, async ({ authClient, faker, uniqueKey }) => {
-    const unregistered = buildUnregisteredCredentials(faker, uniqueKey);
-    const response = await authClient.loginRaw(unregistered);
+  test(
+    'should return the same generic error for an unregistered email',
+    { tag: ['@regression', '@auth'] },
+    async ({ authClient, faker, uniqueKey }) => {
+      const unregistered = buildUnregisteredCredentials(faker, uniqueKey);
+      const response = await authClient.loginRaw(unregistered);
 
-    expect(response.status(), 'status must not differ from the wrong-password case').toBe(400);
-    expect(((await response.json()) as Record<string, unknown>).email).toMatch(GENERIC_LOGIN_ERROR);
-  });
+      expect(response.status(), 'status must not differ from the wrong-password case').toBe(400);
+      expect(((await response.json()) as Record<string, unknown>).email).toMatch(GENERIC_LOGIN_ERROR);
+    },
+  );
 
   test.describe('Malformed requests', () => {
     test('should reject a request with no credentials', { tag: ['@regression', '@auth'] }, async ({ authClient }) => {
@@ -60,17 +68,21 @@ test.describe('Login API', () => {
   });
 
   test.describe('Token refresh', () => {
-    test('should issue a new working token for a valid refresh token', { tag: ['@regression', '@auth'] }, async ({ authClient, freshTokens, testCasesClientWith }) => {
-      const response = await authClient.refreshRaw({ refreshToken: freshTokens.refreshToken });
+    test(
+      'should issue a new working token for a valid refresh token',
+      { tag: ['@regression', '@auth'] },
+      async ({ authClient, freshTokens, testCasesClientWith }) => {
+        const response = await authClient.refreshRaw({ refreshToken: freshTokens.refreshToken });
 
-      expect(response.status()).toBe(200);
-      const body = (await response.json()) as { token: string; refreshToken: string };
-      expect(body).toMatchObject({ success: true, token: expect.any(String), refreshToken: expect.any(String) });
-      expect(body.token, 'a new access token should be issued').not.toBe(freshTokens.token);
+        expect(response.status()).toBe(200);
+        const body = (await response.json()) as { token: string; refreshToken: string };
+        expect(body).toMatchObject({ success: true, token: expect.any(String), refreshToken: expect.any(String) });
+        expect(body.token, 'a new access token should be issued').not.toBe(freshTokens.token);
 
-      const listResponse = await testCasesClientWith(bearer(body.token)).listRaw();
-      expect(listResponse.status(), 'the new token should be accepted').toBe(200);
-    });
+        const listResponse = await testCasesClientWith(bearer(body.token)).listRaw();
+        expect(listResponse.status(), 'the new token should be accepted').toBe(200);
+      },
+    );
 
     for (const [variant, body] of [
       ['an invalid refresh token', { refreshToken: 'invalid-refresh-token' }],
@@ -84,16 +96,20 @@ test.describe('Login API', () => {
     }
   });
 
-  test('should keep login response times within the limit', { tag: ['@regression', '@performance'] }, async ({ authClient, testUser }, testInfo) => {
-    const durations: number[] = [];
-    for (let sample = 0; sample < env.perf.samples; sample++) {
-      const { result, ms } = await measure(() => authClient.loginRaw(testUser));
-      expect(result.status(), `sample ${sample + 1} should succeed`).toBe(200);
-      durations.push(ms);
-    }
+  test(
+    'should keep login response times within the limit',
+    { tag: ['@regression', '@performance'] },
+    async ({ authClient, testUser }, testInfo) => {
+      const durations: number[] = [];
+      for (let sample = 0; sample < env.perf.samples; sample++) {
+        const { result, ms } = await measure(() => authClient.loginRaw(testUser));
+        expect(result.status(), `sample ${sample + 1} should succeed`).toBe(200);
+        durations.push(ms);
+      }
 
-    const stats = summarize(durations);
-    await testInfo.attach('api-metrics', { body: formatStats({ 'POST /api/candidate/login': stats }), contentType: 'text/markdown' });
-    expect(stats.p95, `p95 of ${stats.samples} logins (${JSON.stringify(stats)})`).toBeLessThan(env.perf.apiP95Ms);
-  });
+      const stats = summarize(durations);
+      await testInfo.attach('api-metrics', { body: formatStats({ 'POST /api/candidate/login': stats }), contentType: 'text/markdown' });
+      expect(stats.p95, `p95 of ${stats.samples} logins (${JSON.stringify(stats)})`).toBeLessThan(env.perf.apiP95Ms);
+    },
+  );
 });

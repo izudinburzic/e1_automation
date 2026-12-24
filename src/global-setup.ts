@@ -13,7 +13,12 @@ import { Logger } from './utils/logger';
  */
 export default async function globalSetup(): Promise<void> {
   const logger = new Logger({ test: 'global setup' });
-  logger.info('run', `run ${env.runId} started`, { environment: env.name, baseURL: env.baseURL, runPrefix: env.runPrefix, readOnly: env.readOnly });
+  logger.info('run', `run ${env.runId} started`, {
+    environment: env.name,
+    baseURL: env.baseURL,
+    runPrefix: env.runPrefix,
+    readOnly: env.readOnly,
+  });
   if (env.readOnly) return;
   const context = await request.newContext({ baseURL: env.baseURL });
   try {

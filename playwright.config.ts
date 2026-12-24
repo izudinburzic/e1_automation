@@ -26,7 +26,14 @@ export default defineConfig({
     [env.isCI ? 'github' : 'list'],
     ['html', { outputFolder: 'reports/html', open: 'never' }],
     ['junit', { outputFile: 'reports/junit/results.xml' }],
-    ['allure-playwright', { resultsDir: 'reports/allure-results', detail: !env.publicReport, environmentInfo: { environment: env.name, baseURL: env.baseURL, runId: env.runId } }],
+    [
+      'allure-playwright',
+      {
+        resultsDir: 'reports/allure-results',
+        detail: !env.publicReport,
+        environmentInfo: { environment: env.name, baseURL: env.baseURL, runId: env.runId },
+      },
+    ],
   ],
   use: {
     baseURL: env.baseURL,
