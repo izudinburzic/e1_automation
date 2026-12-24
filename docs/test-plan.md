@@ -68,8 +68,8 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 | Setting | Source | `dev` value |
 |---|---|---|
 | `baseURL` | `config/environments/<TEST_ENV>.json`, overridable with `BASE_URL` | `https://qa-sandbox.ni.htec.rs` |
-| `perf.samples` | environment config | 10 |
-| `perf.apiP95Ms` | environment config | 500 ms (observed p95: 55–169 ms) |
+| `perf.samples` | environment config | 20 (p95 is then the 19th sample, so one outlier does not decide it) |
+| `perf.apiP95Ms` | environment config | 1000 ms (observed p95: up to 279 ms locally, up to 620 ms from GitHub runners) |
 | `perf.slowRequestMs` | environment config | 3000 ms |
 | `perf.largeResponseBytes` | environment config | 1 MB |
 | `readOnly` | environment config | `false` (`true` skips the tests that create data) |
@@ -166,7 +166,7 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 **Test-design consequences**
 - **Cases that hit the 30 s `502`**: the API tests for DEF-06 and DEF-07 send the request with a 5 s timeout, so they fail after 5 s with "got no response" instead of waiting for the gateway (CLAUDE.md §4).
 - **Logout confirm buttons**: they have no `button` role, so the page object needs a documented locator fallback or `getByText` scoped to the dialog.
-- **Performance thresholds**: about 3× the observed p95, so normal variance doesn't fail the suite. That gives `apiP95Ms` = 500 and `slowRequestMs` = 3000.
+- **Performance thresholds**: `slowRequestMs` = 3000 is about 3× the slowest normal request. `apiP95Ms` was first set to 500 ms from local measurements (p95 ≤ 279 ms). The first CI run measured p95 594 ms (login) and 620 ms (worst test case call): GitHub runners add about 110–130 ms of network latency per call, and with 10 samples p95 was the single slowest sample. The limit is now 1000 ms, about 3× the CI average, with 20 samples.
 - **PERF-01**: test b) is expected to flag DEF-14 on both browsers. Test a) is expected to flag DEF-12 in Firefox. It was seen once during exploration (about 14 s) but not in later framework runs, so it may be intermittent.
 - **Parallel load**: with 8 workers per browser, Firefox pages stalled past the 30 s timeout (the bundle in DEF-14 is downloaded by every worker). The suite runs with **4 workers**, set in the config.
 - **Network options for functional tests** (decided after confirming DEF-12): functional tests block the app's `socket.io` channel, which Login and Test Cases do not use; with it, Firefox page data stalls for 10–26 s. They also serve static assets from a cache shared by the run's workers, like a returning user's browser cache. TC-PERF-01 turns both off and measures a first visit with the real-time channel on.

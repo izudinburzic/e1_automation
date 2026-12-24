@@ -132,7 +132,7 @@ The app's own update, which sends the stored step ids, returns `200` in about 90
 
 ## 4. Performance
 
-**API response times** (10 sequential samples per operation, `perf.apiP95Ms` = 500 ms)
+**API response times**, measured locally (10 sequential samples per operation)
 
 | Operation | min | avg | p95 | max |
 |---|---|---|---|---|
@@ -142,7 +142,7 @@ The app's own update, which sends the stored step ids, returns `200` in about 90
 | `GET /api/candidate/testcases/:id` | 53 ms | 55 ms | 59 ms | 59 ms |
 | `DELETE /api/candidate/testcases/:id` | 56 ms | 59 ms | 62 ms | 62 ms |
 
-All are well within the limit. The `api-metrics` attachment of TC-API-AUTH-06 and TC-API-TC-06 holds the numbers of each run.
+From the GitHub runner of the first CI run, every call is about 110–130 ms slower (network distance): login min 267, avg 305, p95 594 ms; the slowest test case operation p95 620 ms. The first limit, 500 ms, was set from local runs only, and with 10 samples p95 was the single slowest sample, so both timing tests failed on CI without a product problem. The limit is now **1000 ms** with **20 samples** (`config/environments/*.json`), which still fails on a real slowdown. The `api-metrics` attachment of TC-API-AUTH-06 and TC-API-TC-06 holds the numbers of each run.
 
 **Bearer-token login instead of UI login** (time from a new browser context to the Test Case List)
 

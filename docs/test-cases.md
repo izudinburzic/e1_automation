@@ -136,7 +136,7 @@ Scope, priorities and traceability are in the [Test Plan](test-plan.md). Results
 | TC-API-AUTH-03 | Unregistered email gets the same response | Unregistered email, any password | The same status (`400`) and generic message as TC-API-AUTH-02 | **Fail: DEF-02** (`401`) |
 | TC-API-AUTH-04 | Malformed requests are client errors (2 tests) | a) `{}` · b) Password only | a) `401`, no token · b) A `4xx` status | a Pass · **b Fail: DEF-03** (`500`) |
 | TC-API-AUTH-05 | Token refresh (3 tests) | a) `POST /api/token` with the refresh token from a login · b) Refresh token `"invalid-refresh-token"` · c) An empty body | a) `200` with a new `token` and `refreshToken`; the new token gets `200` on `GET /api/candidate/testcases` · b, c) `401` | a Pass · **b, c Fail: DEF-08** (`500`, HTML) |
-| TC-API-AUTH-06 | Login response time | `perf.samples` (10) sequential valid logins | Every call returns `200`. Min, avg, p95 and max are attached as `api-metrics`. p95 < `perf.apiP95Ms` (500 ms) | Pass (observed p95: 169 ms) |
+| TC-API-AUTH-06 | Login response time | `perf.samples` (20) sequential valid logins | Every call returns `200`. Min, avg, p95 and max are attached as `api-metrics`. p95 < `perf.apiP95Ms` (1000 ms) | Pass (observed p95: 169 ms) |
 
 ## New Test Case: UI
 
@@ -237,7 +237,7 @@ All cases start logged in with the stored token, on the New Test Case form opene
 | TC-API-TC-03 | Authentication is required (one test per variant) | `GET` the list and `POST` a test case with: no token; `abc.def.ghi`; a changed payload; a changed `exp`; `alg: none`; a valid token without `Bearer`; the refresh token as the access token | `401` for every variant, and nothing is saved | Pass |
 | TC-API-TC-04 | Update (2 tests) | a) `PUT /:id` with the body the app sends (existing step ids, `testcaseId`, `candidate_scenario_id`), changing the title, `automated` and the step values · b) `PUT /:id` with new step ids | a) `200`; `GET /:id` returns the changes · b) A response within 5 s, with `200` or a `4xx` | a Pass · **b Fail: DEF-06** (`502` after 30 s, though the change is saved; sent with a 5 s timeout, so it fails at 5 s) |
 | TC-API-TC-05 | Unknown and invalid ids (4 tests: c runs once per id) | a) `GET`, `PUT` and `DELETE` on `999999999` · b) `GET` on an id close to the candidate's own that is not in their list · c) `GET` on `abc` and `1.5` | a) `404` with "Test case not found" / "Test case does not exist" · b) `404`, with no other candidate's data in the body · c) `400` or `404` within 5 s | a, b Pass · **c Fail: DEF-07** (`502` after 30 s; sent with a 5 s timeout, so it fails at 5 s) |
-| TC-API-TC-06 | CRUD response times | `perf.samples` (10) sequential runs of create → list → get → delete | Every call succeeds. Min, avg, p95 and max per operation are attached as `api-metrics`. Every p95 < `perf.apiP95Ms` (500 ms) | Pass (observed p95 list/get: 62 / 55 ms) |
+| TC-API-TC-06 | CRUD response times | `perf.samples` (20) sequential runs of create → list → get → delete | Every call succeeds. Min, avg, p95 and max per operation are attached as `api-metrics`. Every p95 < `perf.apiP95Ms` (1000 ms) | Pass (observed p95 list/get: 62 / 55 ms) |
 
 ## Data cleanup
 
