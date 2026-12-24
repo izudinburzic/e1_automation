@@ -5,9 +5,10 @@ import { ForgotPasswordPage } from '../pages/forgot-password.page';
 import { LoginPage } from '../pages/login.page';
 import { NewTestCasePage } from '../pages/new-test-case.page';
 import { TestCasesPage } from '../pages/test-cases.page';
-import { type StorageState } from '../utils/storage-state';
+import { InjectedMarkupComponent } from '../pages/components/injected-markup.component';
+import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, type SessionTokens, type StorageState } from '../utils/storage-state';
 import { attachMaskedScreenshot, shouldCaptureMaskedScreenshot } from './evidence';
-import { networkTest } from './network.fixture';
+import { networkTest, prepareContext } from './network.fixture';
 
 /** Page objects bound to a fresh browser context restored from a storage state. */
 export interface RestoredSession {
@@ -24,11 +25,16 @@ export interface PageFixtures {
   testCasesPage: TestCasesPage;
   newTestCasePage: NewTestCasePage;
   openRestoredSession: (state: StorageState) => Promise<RestoredSession>;
+  plantSession: (tokens: SessionTokens) => Promise<void>;
+  dialogs: string[];
+  injectedMarkup: InjectedMarkupComponent;
 }
 
 /**
  * Provides page objects for the default page, and a factory that opens a new browser context from a
  * saved storage state (simulating a browser restart). Contexts it opens are closed in teardown.
+ * `plantSession` puts tokens where the app keeps them (any tokens, including forged ones) without a UI
+ * login; `dialogs` records and dismisses every browser dialog (alert, confirm) the page opens.
  * For published reports, every page gets a screenshot with personal data masked at the end of the test.
  */
 export const pagesTest = networkTest.extend<PageFixtures>({
@@ -63,10 +69,37 @@ export const pagesTest = networkTest.extend<PageFixtures>({
     await use(new NewTestCasePage(page));
   },
 
-  openRestoredSession: async ({ browser, contextOptions }, use, testInfo) => {
+  plantSession: async ({ page }, use) => {
+    await use(async (tokens) => {
+      await page.goto('/manifest.json', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(
+        ([accessKey, refreshKey, token, refreshToken]) => {
+          localStorage.setItem(accessKey, token);
+          localStorage.setItem(refreshKey, refreshToken);
+        },
+        [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, tokens.token, tokens.refreshToken] as const,
+      );
+    });
+  },
+
+  dialogs: async ({ page }, use) => {
+    const messages: string[] = [];
+    page.on('dialog', (dialog) => {
+      messages.push(`${dialog.type()}: ${dialog.message()}`);
+      void dialog.dismiss();
+    });
+    await use(messages);
+  },
+
+  injectedMarkup: async ({ page }, use) => {
+    await use(new InjectedMarkupComponent(page));
+  },
+
+  openRestoredSession: async ({ browser, contextOptions, blockRealtime, cacheStaticAssets, staticAssetCache }, use, testInfo) => {
     const contexts: BrowserContext[] = [];
     await use(async (state) => {
       const context = await browser.newContext({ ...contextOptions, storageState: state });
+      await prepareContext(context, { blockRealtime, cacheStaticAssets, cache: staticAssetCache });
       contexts.push(context);
       const page = await context.newPage();
       return { loginPage: new LoginPage(page), dashboardPage: new DashboardPage(page) };

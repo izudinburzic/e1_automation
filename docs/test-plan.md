@@ -22,7 +22,7 @@ Related documents: [Test Strategy](test-strategy.md) · [Test Cases](test-cases.
 - **Performance**: API response times stay within the limits set for each environment, and page loads raise no network anomalies.
 - **Hygiene**: a run leaves no test data and no generated files behind.
 
-**Size**: 35 test cases, automated as about 36 browser tests (run on each browser) and about 35 API tests (run once).
+**Size**: 35 test cases, automated as 115 tests: 39 browser tests on each of 2 browsers, 36 API tests (run once) and the auth setup.
 
 **Browsers**: Chromium (`Desktop Chrome`) and Firefox (`Desktop Firefox`), in parallel.
 
@@ -160,6 +160,7 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 | DEF-11 | A forged or rejected token leaves the user on an endless spinner instead of redirecting to login | Low |
 | DEF-12 | Duplicate `socket.io` sessions on each page load make Firefox about 14 s slower | Medium (performance) |
 | DEF-13 | An expired session sends the refresh call twice | Low |
+| DEF-15 | After a silent token refresh, the user is sent to the dashboard instead of the page they opened (the deep link is lost). Found while automating TC-LOGIN-12 | Low |
 | DEF-14 | The 2.2 MB vendor bundle (`/static/js/2.*.chunk.js`) is served **without compression** (no gzip or brotli even when the browser accepts it) over HTTP/1.1. Found by the network monitor while building the framework | Medium (performance) |
 
 **Test-design consequences**
@@ -168,6 +169,7 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 - **Performance thresholds**: about 3× the observed p95, so normal variance doesn't fail the suite. That gives `apiP95Ms` = 500 and `slowRequestMs` = 3000.
 - **PERF-01**: test b) is expected to flag DEF-14 on both browsers. Test a) is expected to flag DEF-12 in Firefox. It was seen once during exploration (about 14 s) but not in later framework runs, so it may be intermittent.
 - **Parallel load**: with 8 workers per browser, Firefox pages stalled past the 30 s timeout (the bundle in DEF-14 is downloaded by every worker). The suite runs with **4 workers**, set in the config.
+- **Network options for functional tests** (decided after confirming DEF-12): functional tests block the app's `socket.io` channel, which Login and Test Cases do not use; with it, Firefox page data stalls for 10–26 s. They also serve static assets from a cache shared by the run's workers, like a returning user's browser cache. TC-PERF-01 turns both off and measures a first visit with the real-time channel on.
 - **Third-party resources**: the page loads Google Fonts, Font Awesome, Google `platform.js`, Bootstrap, jQuery and Popper from CDNs. Navigation waits for `DOMContentLoaded`, not `load`, so a slow CDN does not fail a test.
 - **Assertion policy**: UI tests assert that the error is visible; API tests assert the exact error body.
 
@@ -220,13 +222,13 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 | TC-LOGIN-09 | HTTPS, masked password, labels, Remember me switch | UI | Security / Usability | High | `@regression @auth` | Pass |
 | TC-LOGIN-10 **New** | Bearer token is stored after login and accepted by the API | Hybrid | Security | High | `@critical @auth` | Pass |
 | TC-LOGIN-11 **New** | Logout: confirm ends the session; cancel keeps it; old token revoked (3 tests) | UI + Hybrid | Positive / Security | High | `@regression @auth` | Pass ×2, Fail ×1: DEF-10 |
-| TC-LOGIN-12 **New** | Invalid sessions: no token, expired token, forged token (4 tests) | UI | Security | High | `@critical @auth` | Pass ×2, Fail ×2: DEF-11, DEF-13 |
+| TC-LOGIN-12 **New** | Invalid sessions: no token, expired token (valid or invalid refresh token), forged token (6 tests) | UI | Security | High | `@critical @auth` | Pass ×3, Fail ×3: DEF-11, DEF-13, DEF-15 |
 | TC-LOGIN-13 **New** | SQL and script payloads in the login form are handled safely (3 values) | UI | Security | Medium | `@regression @auth` | Pass |
 | TC-API-AUTH-01 | Valid credentials return a JWT access token and a refresh token | API | Positive | High | `@smoke @critical @auth` | Pass |
 | TC-API-AUTH-02 | Wrong password is rejected with a generic error | API | Negative | High | `@regression @auth` | Pass |
 | TC-API-AUTH-03 | Unregistered email gets the same response as a wrong password | API | Security | High | `@regression @auth` | Fail: DEF-02 |
 | TC-API-AUTH-04 | Malformed login requests are client errors (2 tests) | API | Negative | Medium | `@regression @auth` | Pass ×1, Fail ×1: DEF-03 |
-| TC-API-AUTH-05 **New** | Token refresh: a valid refresh token gives a working token; an invalid one is rejected (2 tests) | API | Positive / Negative | High | `@regression @auth` | Pass ×1, Fail ×1: DEF-08 |
+| TC-API-AUTH-05 **New** | Token refresh: a valid refresh token gives a working token; an invalid or missing one is rejected (3 tests) | API | Positive / Negative | High | `@regression @auth` | Pass ×1, Fail ×2: DEF-08 |
 | TC-API-AUTH-06 **New** | Login response time: p95 within the limit | API | Performance | Medium | `@regression @performance` | Pass |
 | TC-NTC-01 | A test case with the required fields is saved and listed | UI | Positive | High | `@smoke @critical @testcase` | Pass |
 | TC-NTC-02 | Empty required fields show errors and nothing is saved | UI | Negative | High | `@regression @testcase` | Pass |
@@ -238,10 +240,10 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 | TC-NTC-08 **New** | A test case created in the UI is saved with every field (checked through the API) | Hybrid | Positive | High | `@smoke @testcase` | Pass |
 | TC-NTC-09 **New** | A test case seeded through the API can be edited and deleted in the UI (2 tests) | Hybrid | Positive | High | `@regression @testcase` | Pass |
 | TC-API-TC-01 | Create, list, get and delete a test case | API | Positive | High | `@smoke @critical @testcase` | Pass |
-| TC-API-TC-02 | Field validation: required, whitespace-only, length limits (about 12 variants) | API | Negative | High | `@regression @testcase` | Fail ×1: DEF-09; the rest pass |
+| TC-API-TC-02 | Field validation: required, whitespace-only, length limits (11 tests) | API | Negative | High | `@regression @testcase` | Fail ×1: DEF-09; the rest pass |
 | TC-API-TC-03 | Missing, malformed, tampered, expired and unsigned tokens are rejected (7 variants) | API | Security | High | `@critical @testcase` | Pass |
 | TC-API-TC-04 **New** | Update: the change is saved and the response is prompt (2 tests) | API | Positive | High | `@regression @testcase` | Pass ×1, Fail ×1: DEF-06 |
-| TC-API-TC-05 **New** | Unknown, other candidates' and non-numeric ids (3 tests) | API | Negative / Security | Medium | `@regression @testcase` | Pass ×2, Fail ×1: DEF-07 |
+| TC-API-TC-05 **New** | Unknown, other candidates' and non-numeric ids (4 tests) | API | Negative / Security | Medium | `@regression @testcase` | Pass ×2, Fail ×2: DEF-07 |
 | TC-API-TC-06 **New** | CRUD response times: p95 within the limit | API | Performance | Medium | `@regression @performance` | Pass |
 | TC-DATA-01 **New** | The cleanup sweep removes only this suite's stale records, and a run leaves no data | API | Data hygiene | High | `@regression @testcase` | Pass |
 | TC-PERF-01 **New** | Network health of the dashboard and list page loads: a) API requests, b) static asset budget (2 tests) | UI | Performance | Medium | `@regression @performance` | a) Chromium Pass, Firefox Fail if DEF-12 recurs · b) Fail on both: DEF-14 |

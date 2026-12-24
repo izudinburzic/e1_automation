@@ -11,3 +11,4 @@ blob-report/
 logs/
 .env.*
 !.env.example
+.cache/

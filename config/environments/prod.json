@@ -6,6 +6,7 @@
     "samples": 5,
     "apiP95Ms": 500,
     "slowRequestMs": 3000,
-    "largeResponseBytes": 1048576
+    "largeResponseBytes": 1048576,
+    "dataWaitMs": 40000
   }
 }

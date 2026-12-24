@@ -20,6 +20,7 @@ export interface ApiFixtures {
   authClient: AuthClient;
   anonymousTestCasesClient: TestCasesClient;
   testCasesClient: TestCasesClient;
+  testCasesClientWith: (authorization?: string) => TestCasesClient;
   freshTokens: SessionTokens;
   testCaseCleanup: TestCaseCleanup;
   seedTestCases: SeedTestCases;
@@ -59,6 +60,10 @@ export const apiTest = dataTest.extend<ApiFixtures, ApiWorkerFixtures>({
 
   testCasesClient: async ({ request, logger, authTokens }, use) => {
     await use(new TestCasesClient(request, logger, bearer(authTokens.token)));
+  },
+
+  testCasesClientWith: async ({ request, logger }, use) => {
+    await use((authorization) => new TestCasesClient(request, logger, authorization));
   },
 
   freshTokens: async ({ authClient, testUser }, use) => {

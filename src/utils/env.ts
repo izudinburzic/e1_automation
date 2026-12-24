@@ -18,6 +18,8 @@ export interface PerfThresholds {
   slowRequestMs: number;
   /** A response larger than this is a network anomaly, in bytes. */
   largeResponseBytes: number;
+  /** How long performance specs wait for a page's data, in ms, so a stall is measured rather than timed out. */
+  dataWaitMs: number;
 }
 
 /** Settings of one environment, from `config/environments/<name>.json`. */
@@ -85,9 +87,9 @@ function loadEnvironmentConfig(name: string): EnvironmentConfig {
     typeof parsed.baseURL === 'string' &&
     typeof parsed.readOnly === 'boolean' &&
     perf !== undefined &&
-    [perf.samples, perf.apiP95Ms, perf.slowRequestMs, perf.largeResponseBytes].every(isPositive);
+    [perf.samples, perf.apiP95Ms, perf.slowRequestMs, perf.largeResponseBytes, perf.dataWaitMs].every(isPositive);
   if (!valid) {
-    throw new Error(`${file} must define baseURL, readOnly and positive perf.samples, apiP95Ms, slowRequestMs, largeResponseBytes.`);
+    throw new Error(`${file} must define baseURL, readOnly and positive perf.samples, apiP95Ms, slowRequestMs, largeResponseBytes, dataWaitMs.`);
   }
   return { name, baseURL: parsed.baseURL as string, readOnly: parsed.readOnly as boolean, perf: perf as PerfThresholds };
 }

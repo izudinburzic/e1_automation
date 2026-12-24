@@ -109,11 +109,11 @@ Scope, priorities and traceability are in the [Test Plan](test-plan.md). Results
 ### TC-LOGIN-12: Invalid sessions
 | | |
 |---|---|
-| Priority / Type | High / Security · `@critical @auth`, 4 tests |
-| Steps | a) No token: open `/testcases` and `/new-testcase` · b) **Expired access token with a valid refresh token**: plant a token with `exp` in the past and the real refresh token, then open `/testcases` · c) **Expired access token with an invalid refresh token**: open `/testcases` and record requests to `/api/token` · d) **Forged token**: plant an unexpired token with an invalid signature, then open `/testcases` |
-| Expected | a) Both routes redirect to `/login` · b) The app refreshes the token once, stores a new valid token, and shows the list · c) `/login` opens, `localStorage` is cleared, and exactly one refresh request is sent · d) The list request gets `401`, and the user is redirected to `/login` (no data is shown) |
+| Priority / Type | High / Security · `@critical @auth` (`@regression` for b2 and c2), 6 tests |
+| Steps | a) No token: open `/testcases` and `/new-testcase` · b) **Expired access token with a valid refresh token**: plant a token with `exp` in the past and the real refresh token, then open `/testcases` · c) **Expired access token with an invalid refresh token**: open `/testcases` and count requests to `/api/token` · d) **Forged token**: plant an unexpired token with a changed payload (invalid signature), then open `/testcases` |
+| Expected | a) Both routes redirect to `/login` · b1) The expired token is replaced by a new valid token and the user stays logged in · b2) The user stays on `/testcases`, the page they opened · c1) `localStorage` is cleared and `/login` opens · c2) Exactly one refresh request is sent · d) The list request gets `401` and the user is redirected to `/login` (no data is shown) |
 | Automation | `tests/auth/session.spec.ts` |
-| Expected outcome | a Pass · b Pass, to be confirmed while automating · **c Fail: DEF-13** (2 refresh requests; the redirect works) · **d Fail: DEF-11** (endless "Loading..." spinner) |
+| Expected outcome | a, b1, c1 Pass · **b2 Fail: DEF-15** (the app redirects to `/dashboard`) · **c2 Fail: DEF-13** (2 refresh requests) · **d Fail: DEF-11** (endless "Loading..." spinner) |
 
 ### TC-LOGIN-13: Injection payloads in the login form are handled safely
 | | |
@@ -135,7 +135,7 @@ Scope, priorities and traceability are in the [Test Plan](test-plan.md). Results
 | TC-API-AUTH-02 | Wrong password is rejected | Valid email, wrong password | `400`, no token, `email` = "… is not authorized or wrong email/password combination" | Pass |
 | TC-API-AUTH-03 | Unregistered email gets the same response | Unregistered email, any password | The same status (`400`) and generic message as TC-API-AUTH-02 | **Fail: DEF-02** (`401`) |
 | TC-API-AUTH-04 | Malformed requests are client errors (2 tests) | a) `{}` · b) Password only | a) `401`, no token · b) A `4xx` status | a Pass · **b Fail: DEF-03** (`500`) |
-| TC-API-AUTH-05 | Token refresh (2 tests) | a) `POST /api/token` with the refresh token from a login · b) Refresh token `"invalid"`, and an empty body | a) `200` with a new `token` and `refreshToken`; the new token gets `200` on `GET /api/candidate/testcases` · b) `401` for both | a Pass · **b Fail: DEF-08** (`500`, HTML) |
+| TC-API-AUTH-05 | Token refresh (3 tests) | a) `POST /api/token` with the refresh token from a login · b) Refresh token `"invalid-refresh-token"` · c) An empty body | a) `200` with a new `token` and `refreshToken`; the new token gets `200` on `GET /api/candidate/testcases` · b, c) `401` | a Pass · **b, c Fail: DEF-08** (`500`, HTML) |
 | TC-API-AUTH-06 | Login response time | `perf.samples` (10) sequential valid logins | Every call returns `200`. Min, avg, p95 and max are attached as `api-metrics`. p95 < `perf.apiP95Ms` (500 ms) | Pass (observed p95: 169 ms) |
 
 ## New Test Case: UI
@@ -224,7 +224,7 @@ All cases start logged in with the stored token, on the New Test Case form opene
 | Steps | a) Open it from the list, change the Title, Expected Result and the first step, and click **Submit** · b) Open it and delete it from the edit page, confirming if asked |
 | Expected | a) "Test case updated successfully" is shown and `/testcases` opens with the new title. `GET /:id` returns the changed fields · b) The card disappears from the list, and `GET /:id` returns `404` |
 | Automation | `tests/testcases/test-case-list.hybrid.spec.ts` |
-| Expected outcome | Pass. The delete control (an icon button on the edit page) is confirmed while automating |
+| Expected outcome | Pass. Delete is the trash-icon button on the edit page; it asks "Remove this test case?" with Cancel and Remove |
 
 ## Test cases: API
 
@@ -236,7 +236,7 @@ All cases start logged in with the stored token, on the New Test Case form opene
 | TC-API-TC-02 | Field validation (one test per variant) | `POST` with: an empty title / empty expected result / `test_steps: []`; whitespace-only title / expected result / step; title 255 (boundary) / 256; description 1001; step 301; expected result 256 | Every invalid variant gets `400` with its exact message (test plan, section 3) and saves nothing. The 255-character title gets `200` and is deleted afterwards. The expected-result message reports `(256)` | **Fail ×1: DEF-09** (the expected-result message reports the title's length); the rest pass |
 | TC-API-TC-03 | Authentication is required (one test per variant) | `GET` the list and `POST` a test case with: no token; `abc.def.ghi`; a changed payload; a changed `exp`; `alg: none`; a valid token without `Bearer`; the refresh token as the access token | `401` for every variant, and nothing is saved | Pass |
 | TC-API-TC-04 | Update (2 tests) | a) `PUT /:id` with the body the app sends (existing step ids, `testcaseId`, `candidate_scenario_id`), changing the title, `automated` and the step values · b) `PUT /:id` with new step ids | a) `200`; `GET /:id` returns the changes · b) A response within 5 s, with `200` or a `4xx` | a Pass · **b Fail: DEF-06** (`502` after 30 s, though the change is saved; sent with a 5 s timeout, so it fails at 5 s) |
-| TC-API-TC-05 | Unknown and invalid ids (3 tests) | a) `GET`, `PUT` and `DELETE` on `999999999` · b) `GET` on an id close to the candidate's own that is not in their list · c) `GET` on `abc` and `1.5` | a) `404` with "Test case not found" / "Test case does not exist" · b) `404`, with no other candidate's data in the body · c) `400` or `404` within 5 s | a, b Pass · **c Fail: DEF-07** (`502` after 30 s; sent with a 5 s timeout, so it fails at 5 s) |
+| TC-API-TC-05 | Unknown and invalid ids (4 tests: c runs once per id) | a) `GET`, `PUT` and `DELETE` on `999999999` · b) `GET` on an id close to the candidate's own that is not in their list · c) `GET` on `abc` and `1.5` | a) `404` with "Test case not found" / "Test case does not exist" · b) `404`, with no other candidate's data in the body · c) `400` or `404` within 5 s | a, b Pass · **c Fail: DEF-07** (`502` after 30 s; sent with a 5 s timeout, so it fails at 5 s) |
 | TC-API-TC-06 | CRUD response times | `perf.samples` (10) sequential runs of create → list → get → delete | Every call succeeds. Min, avg, p95 and max per operation are attached as `api-metrics`. Every p95 < `perf.apiP95Ms` (500 ms) | Pass (observed p95 list/get: 62 / 55 ms) |
 
 ## Data cleanup
@@ -256,7 +256,7 @@ All cases start logged in with the stored token, on the New Test Case form opene
 | | |
 |---|---|
 | Priority / Type | Medium / Performance · `@regression @performance`, 2 tests, runs on each browser |
-| Preconditions | Logged in with the stored token; network monitor on |
+| Preconditions | Logged in with the stored token; network monitor on; `socket.io` and the static-asset cache **not** bypassed (a first visit with the real-time channel on). Page data is awaited up to `perf.dataWaitMs` (40 s), so a stall is measured |
 | Steps | 1. Open `/dashboard` and wait until it has loaded 2. Open `/testcases` and wait until the list is shown |
 | Expected | a) **API requests**: none to `/api/` gets a 4xx or 5xx response, fails, takes longer than `perf.slowRequestMs` (3000 ms), or is sent twice in one page load · b) **Static assets**: no response is larger than `perf.largeResponseBytes` (1 MB) · In both: the `network-summary` table (count, status, max duration and size per request) and the `network-log` are attached. Long polling (`/socket.io/`) and requests the browser cancelled are excluded |
 | Automation | `tests/performance/network.spec.ts` |

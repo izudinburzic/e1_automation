@@ -524,6 +524,10 @@ export default defineConfig({
 - In ordinary tests, anomalies are added as test **annotations** and the `network-summary` attachment. They never fail the test. Only specs in `tests/performance/` assert on them.
 - API performance tests send the call `perf.samples` times. They use `src/utils/metrics.ts` to compute min, average, p95 and max, attach the numbers as `api-metrics`, and assert that p95 is below `perf.apiP95Ms`.
 - Thresholds come from the environment config, never from hard-coded numbers in specs.
+- Functional tests run with two network options from `network.fixture.ts`, both on by default:
+  - `blockRealtime` aborts the app's `socket.io` channel, which the features under test do not use and which stalls Firefox page loads (DEF-12).
+  - `cacheStaticAssets` serves scripts, styles, fonts and images from a cache shared by all workers (`.cache/static-assets`, cleared by `npm run clean`), like a returning user's browser cache. Without it every test downloads the uncompressed 2.2 MB bundle again (DEF-14).
+- Performance specs turn both options off at the top of the file (`test.use({ blockRealtime: false, cacheStaticAssets: false })`), so they measure what a first-time user gets. They wait for page data up to `perf.dataWaitMs` and mark the test `test.slow()` with the reason, so a stall is reported as a slow request with its duration instead of a timeout.
 - Performance assertions measure trends, not load. Do not send parallel bursts against a shared environment.
 
 ---

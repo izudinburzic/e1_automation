@@ -16,8 +16,10 @@ export class TestCaseFormComponent {
   readonly submitButton: Locator;
 
   readonly titleError: Locator;
+  readonly descriptionError: Locator;
   readonly expectedResultError: Locator;
   readonly testStepsError: Locator;
+  readonly testStepsField: Locator;
 
   constructor(private readonly page: Page) {
     this.titleInput = page.getByPlaceholder('Title', { exact: true });
@@ -29,8 +31,11 @@ export class TestCaseFormComponent {
     this.submitButton = page.getByRole('button', { name: 'Submit', exact: true });
 
     this.titleError = new FormFieldComponent(page, this.titleInput).validationMessage;
+    this.descriptionError = new FormFieldComponent(page, this.descriptionInput).validationMessage;
     this.expectedResultError = new FormFieldComponent(page, this.expectedResultInput).validationMessage;
-    this.testStepsError = new FormFieldComponent(page, this.stepInputs).validationMessage;
+    const stepsField = new FormFieldComponent(page, this.stepInputs);
+    this.testStepsError = stepsField.validationMessage;
+    this.testStepsField = stepsField.container;
   }
 
   /** Returns the step input at a zero-based position. */

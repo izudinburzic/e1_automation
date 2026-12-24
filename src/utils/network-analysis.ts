@@ -40,7 +40,7 @@ export interface AnalysisOptions {
 
 const DEFAULT_DUPLICATE_SCOPE = /^\/api\//;
 const DEFAULT_LONG_POLLING = /^\/socket\.io\//;
-const DEFAULT_CANCELLED = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled|aborted/i;
+const DEFAULT_CANCELLED = /ERR_ABORTED|NS_BINDING_ABORTED|NS_ERROR_ABORT|cancelled|aborted/i;
 
 /** Returns `METHOD /path?query` for an entry, without the origin. */
 export function requestKey(entry: Pick<NetworkEntry, 'method' | 'url'>): string {
