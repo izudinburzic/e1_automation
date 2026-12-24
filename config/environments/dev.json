@@ -1,0 +1,11 @@
+{
+  "name": "dev",
+  "baseURL": "https://qa-sandbox.ni.htec.rs",
+  "readOnly": false,
+  "perf": {
+    "samples": 10,
+    "apiP95Ms": 500,
+    "slowRequestMs": 3000,
+    "largeResponseBytes": 1048576
+  }
+}

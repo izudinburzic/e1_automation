@@ -1,0 +1,9 @@
+{
+  "loginEmails": ["' OR '1'='1' --", "<script>alert(1)</script>@x.io", "\"><img src=x onerror=alert(1)>@x.io"],
+  "loginPassword": "' OR '1'='1",
+  "testCase": {
+    "titleSuffix": "<img src=x onerror=alert(1)>",
+    "description": "<script>alert(2)</script>",
+    "step": "<b>bold</b>"
+  }
+}

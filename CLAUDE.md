@@ -257,6 +257,8 @@ export function buildUser(faker: Faker, uniqueKey: string, overrides: Partial<Us
 
 - `page.waitForTimeout()` and any fixed sleep are forbidden.
 - Rely on auto-waiting of actions and web-first assertions. When an explicit wait is needed, wait for a specific condition: `page.waitForURL`, `page.waitForResponse`, `locator.waitFor({ state })`.
+- `BasePage.goto()` navigates with `waitUntil: 'domcontentloaded'` and the page object then waits for its own elements. Waiting for `load` ties tests to third-party fonts and CDN scripts.
+- To assert that an endpoint answers in time, pass a request `timeout` to the API client (for example 5 s) instead of waiting for a gateway timeout with `test.slow()`.
 - Timeouts are set only in `playwright.config.ts`. A per-test override (`test.setTimeout`, `test.slow()`) is allowed only with a reason in the test title or annotation.
 - Defaults: test `30s`, expect `5s`, action `10s`, navigation `30s`.
 - Retries: `0` locally, `2` on CI. A test that only passes on retry is reported as flaky and must be fixed or quarantined with a ticket; raising retries to hide flakiness is not allowed.
@@ -270,7 +272,8 @@ export function buildUser(faker: Faker, uniqueKey: string, overrides: Partial<Us
 
 ### Parallelism
 
-- `fullyParallel: true`. Tests must not share mutable state, accounts that tests modify, or ordering assumptions.
+- `fullyParallel: true` with a fixed worker count, set in `playwright.config.ts` from what the shared environment can serve (4 for the sandbox). Do not raise it to speed up a run: an overloaded environment makes tests time out for reasons unrelated to the change.
+- Tests must not share mutable state, accounts that tests modify, or ordering assumptions.
 - Use `test.describe.configure({ mode: 'serial' })` only for flows that genuinely cannot be split, with a reason in the `describe` title.
 
 ---
@@ -395,7 +398,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: env.isCI,
   retries: env.isCI ? 2 : 0,
-  workers: env.isCI ? 4 : undefined,
+  workers: 4,
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: [
@@ -503,7 +506,7 @@ export default defineConfig({
 - Every UI network response is logged by the `networkLogger` auto-fixture (`page.on('response')`), together with failed requests (`requestfailed`), console errors and uncaught page errors.
 - `src/utils/logger.ts` is the only logger. It writes JSON lines (one object per line) to `logs/run-<RUN_ID>.jsonl`. Each test's entries are also attached to the test result as `api-log` and `network-log`.
 - Before writing, every entry passes through `redact.ts`: credentials, tokens (`Authorization` headers, `token` and `refreshToken` fields), and the values in `REDACT_VALUES` become `[redacted]`.
-- Log levels: `debug` for request and response bodies, `info` for requests, `warn` for 4xx and network anomalies, `error` for 5xx, failed requests and page errors. `LOG_LEVEL` sets the minimum level (default `info`; `debug` locally while you debug).
+- Log levels: `info` for API calls (with their bodies) and for API and document responses in the browser, `debug` for static resources (scripts, styles, images), `warn` for 4xx and network anomalies, `error` for 5xx, failed requests, console errors and page errors. `LOG_LEVEL` sets the minimum level (default `info`; `debug` locally while you debug).
 - `console.log` is forbidden in `src/` and `tests/`. Use the logger or `testInfo.attach`.
 
 ---
@@ -514,8 +517,10 @@ export default defineConfig({
   - a request slower than `perf.slowRequestMs` from the environment config;
   - a 4xx or 5xx response not expected by the test;
   - a failed request (DNS error, aborted, CORS);
-  - the same `METHOD URL` requested more than once during a single page load (duplicate calls);
+  - the same API `METHOD URL` requested more than once during a single page load (duplicate calls). Each main-frame navigation, including an SPA route change, starts a new page load;
   - a response larger than `perf.largeResponseBytes`.
+- Long-polling requests (`/socket.io/`) are excluded from the slow check, and requests the browser cancelled (`ERR_ABORTED`, `NS_BINDING_ABORTED`) from the failed check.
+- No HAR files: they would contain the bearer token and the login password. The `network-log` attachment holds the same timings and statuses, redacted.
 - In ordinary tests, anomalies are added as test **annotations** and the `network-summary` attachment. They never fail the test. Only specs in `tests/performance/` assert on them.
 - API performance tests send the call `perf.samples` times. They use `src/utils/metrics.ts` to compute min, average, p95 and max, attach the numbers as `api-metrics`, and assert that p95 is below `perf.apiP95Ms`.
 - Thresholds come from the environment config, never from hard-coded numbers in specs.
@@ -540,7 +545,7 @@ export default defineConfig({
 - One JSON file per environment in `config/environments/<name>.json`. It holds `baseURL`, `perf` thresholds and flags such as `readOnly`. It holds no secrets.
 - `TEST_ENV` selects the environment (default `dev`). `env.ts` loads `.env.<TEST_ENV>` first, then `.env`, then validates the result and exports it as `env`. Secrets come only from `.env*` files (git-ignored) or CI secrets.
 - `BASE_URL` overrides the config's `baseURL` for a one-off run.
-- An environment with `readOnly: true` (for example production) skips every test that creates data, with the annotation `{ type: 'skip-reason', description: 'read-only environment' }`. Read-only tests still run.
+- An environment with `readOnly: true` (for example production) skips every test that creates data: the data fixtures (`testCaseCleanup`, `seedTestCases`) call `testInfo.skip(env.readOnly, 'read-only environment')`, so a test is skipped as soon as it asks for one. Read-only tests still run.
 - CI selects the environment through a GitHub Environment of the same name, which holds its secrets and variables.
 
 ---

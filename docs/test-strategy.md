@@ -63,7 +63,7 @@ Each rule is verified at the cheapest level that proves it:
   - web-first for UI;
   - exact bodies for API;
   - `expect.soft` only for independent fields on one screen.
-- **Known slow defects** (DEF-06, DEF-07: `502` after 30 s): those tests assert "responds within 5 s", so they fail quickly with a clear message. They are marked `test.slow()` with the reason.
+- **Known slow defects** (DEF-06, DEF-07: `502` after 30 s): those tests assert "responds within 5 s", by sending the request with a 5 s timeout, so they fail quickly with a clear message.
 - **Independence and parallelism**:
   - `fullyParallel` on both browsers at once;
   - no shared mutable state;

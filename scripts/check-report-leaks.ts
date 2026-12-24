@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { env } from '../src/utils/env';
 import { containsSensitive } from '../src/utils/redact';
 
-const TEXT_EXTENSIONS = new Set(['.json', '.txt', '.md', '.xml', '.html', '.htm', '.js', '.csv', '.log', '.trace', '.network', '.stacks']);
+const TEXT_EXTENSIONS = new Set(['.json', '.jsonl', '.txt', '.md', '.xml', '.html', '.htm', '.js', '.csv', '.log', '.trace', '.network', '.stacks']);
 const EMBEDDED_ZIP = /data:application\/zip;base64,([A-Za-z0-9+/=]+)/g;
 
 /** Yields every file under a directory. */
@@ -45,6 +45,7 @@ function zipTextEntries(zip: Buffer): Map<string, string> {
 function findLeaks(dirs: string[], values: readonly string[]): string[] {
   const leaks: string[] = [];
   for (const dir of dirs) {
+    if (!existsSync(dir)) continue;
     for (const file of walk(dir)) {
       const extension = extname(file).toLowerCase();
       if (extension === '.zip') {

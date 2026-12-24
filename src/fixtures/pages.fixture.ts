@@ -1,4 +1,4 @@
-import { test as base, type BrowserContext } from '@playwright/test';
+import { type BrowserContext } from '@playwright/test';
 import { AdminLoginPage } from '../pages/admin-login.page';
 import { DashboardPage } from '../pages/dashboard.page';
 import { ForgotPasswordPage } from '../pages/forgot-password.page';
@@ -7,6 +7,7 @@ import { NewTestCasePage } from '../pages/new-test-case.page';
 import { TestCasesPage } from '../pages/test-cases.page';
 import { type StorageState } from '../utils/storage-state';
 import { attachMaskedScreenshot, shouldCaptureMaskedScreenshot } from './evidence';
+import { networkTest } from './network.fixture';
 
 /** Page objects bound to a fresh browser context restored from a storage state. */
 export interface RestoredSession {
@@ -30,7 +31,7 @@ export interface PageFixtures {
  * saved storage state (simulating a browser restart). Contexts it opens are closed in teardown.
  * For published reports, every page gets a screenshot with personal data masked at the end of the test.
  */
-export const pagesTest = base.extend<PageFixtures>({
+export const pagesTest = networkTest.extend<PageFixtures>({
   page: async ({ page }, use, testInfo) => {
     await use(page);
     if (shouldCaptureMaskedScreenshot(testInfo)) {

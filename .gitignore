@@ -8,3 +8,6 @@ playwright-report/
 blob-report/
 .playwright-mcp/
 .env
+logs/
+.env.*
+!.env.example

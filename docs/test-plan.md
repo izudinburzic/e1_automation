@@ -160,12 +160,15 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 | DEF-11 | A forged or rejected token leaves the user on an endless spinner instead of redirecting to login | Low |
 | DEF-12 | Duplicate `socket.io` sessions on each page load make Firefox about 14 s slower | Medium (performance) |
 | DEF-13 | An expired session sends the refresh call twice | Low |
+| DEF-14 | The 2.2 MB vendor bundle (`/static/js/2.*.chunk.js`) is served **without compression** (no gzip or brotli even when the browser accepts it) over HTTP/1.1. Found by the network monitor while building the framework | Medium (performance) |
 
 **Test-design consequences**
-- **Cases that hit the 30 s `502`**: API tests for DEF-06 and DEF-07 would exceed the default 30 s test timeout. Each of those tests gets a `test.slow()` annotation with its reason (CLAUDE.md §4).
+- **Cases that hit the 30 s `502`**: the API tests for DEF-06 and DEF-07 send the request with a 5 s timeout, so they fail after 5 s with "got no response" instead of waiting for the gateway (CLAUDE.md §4).
 - **Logout confirm buttons**: they have no `button` role, so the page object needs a documented locator fallback or `getByText` scoped to the dialog.
 - **Performance thresholds**: about 3× the observed p95, so normal variance doesn't fail the suite. That gives `apiP95Ms` = 500 and `slowRequestMs` = 3000.
-- **PERF-01**: it is expected to flag DEF-12 in Firefox.
+- **PERF-01**: test b) is expected to flag DEF-14 on both browsers. Test a) is expected to flag DEF-12 in Firefox. It was seen once during exploration (about 14 s) but not in later framework runs, so it may be intermittent.
+- **Parallel load**: with 8 workers per browser, Firefox pages stalled past the 30 s timeout (the bundle in DEF-14 is downloaded by every worker). The suite runs with **4 workers**, set in the config.
+- **Third-party resources**: the page loads Google Fonts, Font Awesome, Google `platform.js`, Bootstrap, jQuery and Popper from CDNs. Navigation waits for `DOMContentLoaded`, not `load`, so a slow CDN does not fail a test.
 - **Assertion policy**: UI tests assert that the error is visible; API tests assert the exact error body.
 
 ## 4. Requirements traceability
@@ -241,7 +244,7 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 | TC-API-TC-05 **New** | Unknown, other candidates' and non-numeric ids (3 tests) | API | Negative / Security | Medium | `@regression @testcase` | Pass ×2, Fail ×1: DEF-07 |
 | TC-API-TC-06 **New** | CRUD response times: p95 within the limit | API | Performance | Medium | `@regression @performance` | Pass |
 | TC-DATA-01 **New** | The cleanup sweep removes only this suite's stale records, and a run leaves no data | API | Data hygiene | High | `@regression @testcase` | Pass |
-| TC-PERF-01 **New** | No network anomalies on the dashboard and list page loads | UI | Performance | Medium | `@regression @performance` | Chromium Pass, Firefox Fail: DEF-12 |
+| TC-PERF-01 **New** | Network health of the dashboard and list page loads: a) API requests, b) static asset budget (2 tests) | UI | Performance | Medium | `@regression @performance` | a) Chromium Pass, Firefox Fail if DEF-12 recurs · b) Fail on both: DEF-14 |
 
 **Totals**: 35 cases; 17 new, 18 from the earlier suite. Each feature has positive, negative, security and performance cases. Steps, data and expected results are in [test-cases.md](test-cases.md).
 
@@ -265,8 +268,8 @@ Confirmed during exploration (Playwright MCP server, client bundle, API probes; 
 |---|---|
 | The account is shared by several people and holds their data | Every record has the `E2E-` prefix; tests touch, count and delete only their own records. TC-NTC-07 compares the UI with the API at the same moment, not with a fixed number |
 | Chromium and Firefox run in parallel against the same account | `uniqueKey` includes the project name |
-| DEF-06 and DEF-07 hang for 30 s | Those tests use `test.slow()` with a reason, and the assertion is "responds within 5 s" so they fail fast and clearly |
-| The Firefox `socket.io` delay (DEF-12) could slow every Firefox test | The default timeouts still pass (about 14 s); only TC-PERF-01 asserts on it |
+| DEF-06 and DEF-07 hang for 30 s | Those requests are sent with a 5 s timeout, so the tests fail fast and clearly |
+| The Firefox `socket.io` delay (DEF-12) and the uncompressed bundle (DEF-14) slow every page load, especially in parallel | 4 workers; navigation waits for `DOMContentLoaded`; only TC-PERF-01 asserts on network performance |
 | Response times on the shared sandbox vary | Limits at about 3× the observed p95, and sequential samples only |
 | The app has no `data-testid` attributes, the inputs have no associated labels, and the dialog buttons have no `button` role | Semantic locators where possible; documented CSS fallbacks |
 | The published report is public | Text redaction and masked screenshots, with traces off. **Videos are published raw (decided by the project owner): they show the account email and name** |
