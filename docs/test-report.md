@@ -200,12 +200,14 @@ All runs are on GitHub-hosted Ubuntu runners, with `TEST_ENV=dev`, `EVIDENCE=1` 
 | [51590941314](https://github.com/izudinburzic/e1_automation/actions/runs/51590941314) | PR #1 | `3c1b07f` | 115 | 26 | **Only known defects** (API 8, Chromium 9, Firefox 9). Leak check passed. Firefox did not show the DEF-12 stall in this run |
 | [51594246306](https://github.com/izudinburzic/e1_automation/actions/runs/51594246306) | Push to `main` (merge of PR #1) | `0296e7a` | 115 | 26 | **Published to GitHub Pages**: 89 passed, 26 failed (known defects), videos on every browser test, run log at `/logs/`, frozen beginner report at `/beginner/` |
 | [51594493533](https://github.com/izudinburzic/e1_automation/actions/runs/51594493533) | Nightly regression (manual) | `0296e7a` | 5 shards | see note | Static analysis, the shard plan and all 5 shards ran (API, Chromium ×2, Firefox ×2), and blob reports and logs were uploaded. **The merge job stopped**: `playwright merge-reports` exits with 1 when the merged results contain failed tests, even though it builds the reports. Fixed in `nightly.yml`: the step now fails only if the reports are missing. Verified locally |
+| [51601967560](https://github.com/izudinburzic/e1_automation/actions/runs/51601967560) | Nightly regression (manual) | `da71d83` | 115 (5 shards) | 26 | **Merged and published**: 89 passed, 26 failed (known defects); 5 shard logs at `/logs/`; Allure history carried over from earlier runs; leak check passed |
 
 **What CI confirmed**:
 - **Same results as local runs**: the suite behaves the same on Linux runners as on Windows. The only difference is network distance, which adds about 120 ms per API call.
 - **Leak check**: passed on every run, so the published text and logs contain no account email, password or name.
 - **Firefox stall**: DEF-12 is intermittent, as expected. It appeared locally but not in the CI runs.
 - **Static analysis**: `npm run check` passed on every run.
+- **Nightly pipeline**: the sharded nightly run builds the same report as a single run (115 tests, the same 26 failures) and publishes it.
 
 ## 8. Conclusion and recommendation
 
